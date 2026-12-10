@@ -1,6 +1,6 @@
 {
   "engine": "aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e",
   "forest": "旧森林操作・キャラクター接続",
-  "matsudo": "World地図描画接続",
-  "common": "Play統合起動の初期実装"
+  "matsudo": "Worldのロゴ縦横比共有修正版を接続",
+  "common": "ゲーム領域限定のWebViewスクロール抑止を復元"
 }

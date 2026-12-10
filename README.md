@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine eb2f457a74f4acaffd9c5f206d93c488b442bfc8 / World dabdd73895f19e3d8560b5ce7e48024d50a1cc4c。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine eb2f457a74f4acaffd9c5f206d93c488b442bfc8 / World 709325134275deea7dfeb611bcd00a9b46df67bf。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 

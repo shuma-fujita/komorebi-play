@@ -1,6 +1,6 @@
 {
-  "engine": "eb2f457a74f4acaffd9c5f206d93c488b442bfc8",
+  "engine": "1e8f95fcbc4238f693f27ad85a182c8270c7a17d",
   "forest": "旧森林操作・キャラクター接続",
-  "matsudo": "共通Engine深度精度調整・ヘリ保護条件を接続",
-  "common": "旧3d廃止版Engineと対応Worldへ固定参照を更新"
+  "matsudo": "matsudo: 地表・物体配置の共通化、既存PNGロゴ読み込み修正",
+  "common": "common: 共通球面座標・描画基盤と既存PNGのCORS対応Worldへ固定参照更新"
 }

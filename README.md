@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World a1a97ac95bae2662906fb8fbdffddef9dc5b0e58。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World ded19de24742460ceca92ef5285a5192f9e88ca5。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 
@@ -17,3 +17,5 @@ Playの統合起動ページを追加。Actionsで構文・固定依存・NPC100
 ユーザー実機: 松戸ミニマップPASS。Registryロゴ未表示報告に対しWorldの段階的候補反映修正版を接続。取得・反映状況は実行ステータスで確認する。実機確認待ち。
 
 Worldのロゴ非同期起動修正版へ更新。Registryログの地図生成中/生成後で反映タイミングを確認する。実機未確認。
+
+ユーザー実機: ロゴ非同期起動PASS。WorldのA/B CPUメッシュ共有・生成省略・一時配列解放復元版へ更新。Playは既存の共通environmentで接続し、共有ロジックを持たない。性能評価は行わず、実機確認待ち。

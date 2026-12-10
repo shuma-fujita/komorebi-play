@@ -5,8 +5,8 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@efae36d17b24123c33f0f9c885f6315008ebce80/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@efae36d17b24123c33f0f9c885f6315008ebce80/komorebi3d/world-environment.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1a97ac95bae2662906fb8fbdffddef9dc5b0e58/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1a97ac95bae2662906fb8fbdffddef9dc5b0e58/komorebi3d/world-environment.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js';

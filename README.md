@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World efae36d17b24123c33f0f9c885f6315008ebce80。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World a1a97ac95bae2662906fb8fbdffddef9dc5b0e58。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 
@@ -15,3 +15,5 @@ Playの統合起動ページを追加。Actionsで構文・固定依存・NPC100
 森ミニマップはユーザー実機PASS。松戸は未表示報告あり。Worldの段階的地物公開修正版に更新し、生成中からミニマップに反映する。完全非表示の原因は実機再確認が必要。
 
 ユーザー実機: 松戸ミニマップPASS。Registryロゴ未表示報告に対しWorldの段階的候補反映修正版を接続。取得・反映状況は実行ステータスで確認する。実機確認待ち。
+
+Worldのロゴ非同期起動修正版へ更新。Registryログの地図生成中/生成後で反映タイミングを確認する。実機未確認。

@@ -1,6 +1,6 @@
 {
   "engine": "4a1cb37a4cbbbfd65916d12a48245900dfea6b27",
   "forest": "旧森林操作・キャラクター接続",
-  "matsudo": "matsudo: 地表・物体配置の共通化、既存PNGロゴ読み込み修正",
+  "matsudo": "地面と建物の基準高さを0mに統一",
   "common": "不透明Surfaceを共通の落ち影対象に追加"
 }

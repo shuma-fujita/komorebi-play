@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shuma-fujita/komorebi-world
-          ref: 9dd3a3b9e770a9c05e07cff402e807e83216a5dd
+          ref: efae36d17b24123c33f0f9c885f6315008ebce80
           path: .world-ci
           persist-credentials: false
       - run: node scripts/check-play.mjs

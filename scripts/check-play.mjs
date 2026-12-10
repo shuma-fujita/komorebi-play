@@ -3,7 +3,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {join,dirname,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 const engine='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/';
-const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@9dd3a3b9e770a9c05e07cff402e807e83216a5dd/';
+const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@efae36d17b24123c33f0f9c885f6315008ebce80/';
 const loader=resolve('scripts/local-deps.mjs');
 for(const f of readdirSync('komorebi3d').filter(x=>x.endsWith('.js'))){
  const path=join('komorebi3d',f),code=readFileSync(path,'utf8');

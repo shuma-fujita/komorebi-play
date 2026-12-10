@@ -1,0 +1,50 @@
+name: Play integration and Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: shuma-fujita/komorebi-engine
+          ref: aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e
+          path: .engine-ci
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: shuma-fujita/komorebi-world
+          ref: 2582c339a39afe16986df7b05b8106cfff366a62
+          path: .world-ci
+          persist-credentials: false
+      - run: node scripts/check-play.mjs
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - run: |
+          mkdir -p _site
+          cp -r komorebi3d _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment

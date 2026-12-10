@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createForestSimulation} from '../komorebi3d/forest-simulation.js';
+import {createActorGeometry} from '../komorebi3d/actor-geometry.js';
+import {createMeshGeometry} from '../.engine-ci/engine/3d/renderer/MeshRenderSnapshot.js';
+const sim=createForestSimulation();
+assert.equal(sim.npcManager.setPopulation(1000),1000);
+assert.equal(new Set(sim.npcManager.agents.map(a=>a.id)).size,1000);
+for(const a of sim.npcManager.agents)assert(!sim.npcManager.collision.collides(a.x,a.z));
+assert.equal(sim.npcManager.setPopulation(1),1);
+const actors=createActorGeometry(createMeshGeometry);
+for(const key of ['avatar','hamster','ghost-helicopter','hamsterLite'])assert(actors[key]?.positions.length>0,key);
+console.log('Play NPC / collision / actor geometry PASS');

@@ -1,6 +1,6 @@
 {
-  "engine": "1e8f95fcbc4238f693f27ad85a182c8270c7a17d",
+  "engine": "4a1cb37a4cbbbfd65916d12a48245900dfea6b27",
   "forest": "旧森林操作・キャラクター接続",
   "matsudo": "matsudo: 地表・物体配置の共通化、既存PNGロゴ読み込み修正",
-  "common": "common: 共通球面座標・描画基盤と既存PNGのCORS対応Worldへ固定参照更新"
+  "common": "不透明Surfaceを共通の落ち影対象に追加"
 }

@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World c96c95b9afb431914533c44ac0a9cd570486cab6。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World 9dd3a3b9e770a9c05e07cff402e807e83216a5dd。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 
@@ -11,3 +11,5 @@ Playの統合起動ページを追加。Actionsで構文・固定依存・NPC100
 統合実機のスクロール問題に対し、旧devのゲーム領域限定touchmove抑止を復元。最終所属はController Engine、Engine4分割時に移植しPlay・Builderから領域指定で利用する。Worldはロゴ縦横比共有修正版に固定。Graphics Engineへの汎用画像処理移植も4分割工程で対応する。実機再確認待ち。
 
 実機報告: ロゴ縦横比・WebViewスクロール修正はユーザー実機PASS。ミニマップはPlayが表示・更新とゲーム固有マーカーを担当し、Worldが地物情報を供給する。今回、旧devの即時描画と独立した200ms更新を復元。汎用2D描画・画面投影はEngine4分割時にGraphics Engineへ整理する方針。ミニマップの実機再確認待ち。
+
+森ミニマップはユーザー実機PASS。松戸は未表示報告あり。Worldの段階的地物公開修正版に更新し、生成中からミニマップに反映する。完全非表示の原因は実機再確認が必要。

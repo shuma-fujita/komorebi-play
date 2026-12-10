@@ -15,6 +15,7 @@ import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './d
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js';
+import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -29,6 +30,8 @@ let screenConfigs={A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}};
 const listeners=new Set(),status={};
 function publishRuntimeStatus(id,value){status[id]=String(value);for(const fn of listeners)fn({type:'status',id,value:status[id]});}
 function publishGameState(){for(const fn of listeners)fn({type:'state'});}
+const defaults={worldId:'forest',renderMode:'B',screens:{A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}},mapVisible:false,npcCount:1,npcRenderLimit:65,npcRenderDistance:70};
+function persistSettings(){savePlaySettings(api.getState());}
 function releaseEngineInput(){inputManager.clear();}
 let houseLevel=0,characterY=0,cafeInside=false;
 const cameraRig=new FollowCameraRig({yaw:0,pitch:35*Math.PI/180,horizontalDistance:12,targetY:1.65,minPitch:-70*Math.PI/180,maxPitch:80*Math.PI/180,yawSpeed:1.5,pitchSpeed:1.08,followRate:5.1});
@@ -121,7 +124,7 @@ function resetGameForTest(){
  if(activeWorld!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
  if(activeWorld==='free')applyFreeOpening();
  npcManager.setPopulation(1);npcManager.maxDrawn=65;npcManager.maxDrawDistance=70;
- setMiniMapVisible(false);renderMode='B';sync();publishRuntimeStatus('collision-status','衝突判定：待機中');publishGameState();
+ mapVisible=false;view.setMapVisible(false);renderMode='B';screenConfigs=structuredClone(defaults.screens);sync();persistSettings();publishRuntimeStatus('collision-status','衝突判定：待機中');publishGameState();
 }
 const registryLogs=[];
 const slots={A:null,B:null};
@@ -140,7 +143,7 @@ function sync(){
   instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance)publishRuntimeStatus('renderer-status',s+' 描画準備完了');}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
  }
 }
-function setWorld(name){
+function setWorld(name,{restored=null}={}){
  if(!['forest','matsudo','free'].includes(name))return false;
  for(const s of ['A','B'])drop(s);
  activeWorld=name;freeOpeningView=null;
@@ -150,8 +153,9 @@ function setWorld(name){
  }
  resetHouse();engineInputAdapter.resetZoom();flightAltitude=name==='forest'?0:20;
  if(name!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
- npcManager.setPopulation(1);renderMode='B';mapVisible=false;view.setMapVisible(false);sync();publishGameState();
- try{localStorage.setItem('komorebi3d-last-world-dev',name);}catch(_){}
+ npcManager.setPopulation(restored?.npcCount??1);renderMode=restored?.renderMode??'B';mapVisible=restored?.mapVisible??false;
+ if(restored){screenConfigs=restored.screens;npcManager.maxDrawn=restored.npcRenderLimit;npcManager.maxDrawDistance=restored.npcRenderDistance;}
+ view.setMapVisible(mapVisible);sync();if(mapVisible)paintDebugMap();if(!restored)persistSettings();publishGameState();
  return true;
 }
 // The 2D map is independent of GPU readiness and errors, like the upstream UI.
@@ -169,10 +173,10 @@ function paintDebugMap(){
 function setMiniMapVisible(value){
  mapVisible=Boolean(value);view.setMapVisible(mapVisible);
  if(mapVisible)paintDebugMap();
- publishGameState();
+ persistSettings();publishGameState();
 }
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
-const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','建物ラベルはBuilder専用');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
+const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','建物ラベルはBuilder専用');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 mountEnginePanel(document,{mountAtmosphere:mountAtmosphereTabs,onChange:minutes=>environment.setMinutes(minutes)});
@@ -200,4 +204,4 @@ function frame(t){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)inputManager.pause();else inputManager.resume();last=0;});
 window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden)inputManager.resume();});
-let saved='forest';try{saved=localStorage.getItem('komorebi3d-last-world-dev')||'forest';}catch(_){}setWorld(['forest','matsudo','free'].includes(saved)?saved:'forest');requestAnimationFrame(frame);
+const restored=restorePlaySettings(defaults);setWorld(restored.worldId,{restored});requestAnimationFrame(frame);

@@ -17,3 +17,6 @@ for(const f of readdirSync('komorebi3d').filter(x=>x.endsWith('.js'))){
 }
 const child=spawnSync(process.execPath,['--experimental-default-type=module','--experimental-loader',loader,'scripts/test-play.mjs'],{stdio:'inherit'});
 assert.equal(child.status,0);
+
+const storageCheck=spawnSync(process.execPath,['--experimental-default-type=module','scripts/test-play-settings.mjs'],{stdio:'inherit'});
+assert.equal(storageCheck.status,0);

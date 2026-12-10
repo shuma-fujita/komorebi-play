@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World ded19de24742460ceca92ef5285a5192f9e88ca5。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e / World aff39e199fd7ec7f14e552769075cebc954b2fe8。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 
@@ -19,3 +19,5 @@ Playの統合起動ページを追加。Actionsで構文・固定依存・NPC100
 Worldのロゴ非同期起動修正版へ更新。Registryログの地図生成中/生成後で反映タイミングを確認する。実機未確認。
 
 ユーザー実機: ロゴ非同期起動PASS。WorldのA/B CPUメッシュ共有・生成省略・一時配列解放復元版へ更新。Playは既存の共通environmentで接続し、共有ロジックを持たない。性能評価は行わず、実機確認待ち。
+
+機能方針: 建物ラベル・テナント情報・ラベルデバッグ・地図ファイル名はBuilderのみ。Playは上野駅上空200mの初期視点と、地図を再読み込みしない本家リセットを復元。開発診断は現行維持。実機確認待ち。

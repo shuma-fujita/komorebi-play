@@ -1,0 +1,156 @@
+
+import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/input/InputManager.js';
+import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/camera/FollowCameraRig.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/core/CharacterMotionCore2D.js';
+import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aeb84fc88f3e60c9c5a0717815ab2dd5e3a3551e/engine/3d/renderer/MeshRenderSnapshot.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d11b3e52d7bf2861dfa9e328b6266b3c0f14e0bf/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d11b3e52d7bf2861dfa9e328b6266b3c0f14e0bf/komorebi3d/world-environment.js';
+import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
+import {createActorGeometry} from './actor-geometry.js';
+import {InvisibleTouchAdapter} from './play-touch.js';
+import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
+import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
+import {mountEnginePanel} from './engine-panel.js';
+import {mountAtmosphereTabs} from './atmosphere-panel.js';
+window.__komorebiModuleStarted=true;
+const $=id=>document.getElementById(id);
+const view=createGameView(document.querySelector('.landscape-game'));
+const engineInputAdapter=new InvisibleTouchAdapter(view.movePad,view.cameraPad),inputManager=new InputManager(engineInputAdapter);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const environment=createWorldEnvironment(),actors=createActorGeometry(createMeshGeometry);
+const sim=createForestSimulation(),npcManager=sim.npcManager;
+let core=sim.core,activeWorld='forest',flightAltitude=0,wallFade=1,cafeWallFade=1,renderMode='B',mapVisible=false;
+const game=new Proxy({},{get:(_,key)=>core.getState()[key]});
+let screenConfigs={A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}};
+const listeners=new Set(),status={};
+function publishRuntimeStatus(id,value){status[id]=String(value);for(const fn of listeners)fn({type:'status',id,value:status[id]});}
+function publishGameState(){for(const fn of listeners)fn({type:'state'});}
+function releaseEngineInput(){inputManager.clear();}
+let houseLevel=0,characterY=0,cafeInside=false;
+const cameraRig=new FollowCameraRig({yaw:0,pitch:35*Math.PI/180,horizontalDistance:12,targetY:1.65,minPitch:-70*Math.PI/180,maxPitch:80*Math.PI/180,yawSpeed:1.5,pitchSpeed:1.08,followRate:5.1});
+publishRuntimeStatus('camera-status','📷 Engine Camera接続OK：右スワイプ・2指ピンチズーム・屋内外の追従');
+function cameraDirection(){return cameraRig.snapshot().yaw;}
+
+
+const insideHouse=(x,z)=>x>-2.25&&x<11.25&&z>-9.25&&z<.3;
+const insideCafe=(x,z)=>x>CAFE_X-6.82&&x<CAFE_X+6.82&&z>CAFE_Z-4.82&&z<CAFE_Z+4.82;
+const onStairs=(x,z)=>x>8.25&&x<10.65&&z>-8.25&&z<-.6;
+const stairHeight=z=>Math.max(0,Math.min(HOUSE_UPPER_FLOOR_Y,(-z-.6)/7.65*HOUSE_UPPER_FLOOR_Y));
+function update(dt,commands){
+ const before=core.getState(),wasStair=activeWorld==='forest'&&onStairs(before.x,before.z);
+ // Camera movement is derived from pixel deltas, not how long the finger is held.
+ const drag=engineInputAdapter?.takeCameraDrag()??{x:0,y:0};
+ cameraRig.state.applyInput(drag.x,drag.y,.0055);
+ // Left-stick displacement defines speed; heading is relative to the free camera.
+ const stickX=commands.moveX,stickY=commands.moveY,{yaw,pitch}=cameraRig.snapshot();
+ // The flight vector follows the shared camera pitch. The existing Engine
+ // CharacterMotionCore2D still owns horizontal movement and map boundaries.
+ const flying=activeWorld!=='forest';
+ const forward=stickY*(flying?Math.cos(pitch):1);
+ const worldX=stickX*Math.cos(yaw)+forward*Math.sin(yaw);
+ const worldZ=-stickX*Math.sin(yaw)+forward*Math.cos(yaw);
+ if(Math.hypot(stickX,stickY)>.08){
+  const targetAngle=Math.atan2(-worldX,-worldZ);
+  const diff=Math.atan2(Math.sin(targetAngle-game.angle),Math.cos(targetAngle-game.angle));
+  const turn=clamp(diff,-.14*dt,.14*dt);
+  if(Math.abs(turn)>1e-5)core.rotate({direction:turn/.14,phase:'down'});
+  core.rotate({direction:0,phase:'hold'});
+ }
+ // Undo Core's actor-relative basis so travel stays camera-relative while turning.
+ const facing=core.getState().angle,co=Math.cos(facing),si=Math.sin(facing);
+ core.update(flying?dt*5:dt,{x:worldX*co-worldZ*si,y:worldX*si+worldZ*co});
+ if(flying)flightAltitude=clamp(flightAltitude+Math.sin(pitch)*stickY*.095*dt*5,0,500);
+ const now=core.getState(),isStair=activeWorld==='forest'&&onStairs(now.x,now.z);
+ if(activeWorld!=='forest'){
+  characterY=0;houseLevel=0;cafeInside=false;
+  cameraRig.update(commands,dt/60,{horizontalDistance:12*(engineInputAdapter?.zoomFactor??1),targetY:flightAltitude+1.65});
+  return;
+ }
+ if(isStair){characterY=stairHeight(now.z);houseLevel=characterY>HOUSE_UPPER_FLOOR_Y/2?2:1;}
+ else if(wasStair&&insideHouse(now.x,now.z)){houseLevel=characterY>HOUSE_UPPER_FLOOR_Y/2?2:1;characterY=houseLevel===2?HOUSE_UPPER_FLOOR_Y:0;}
+ else if(!insideHouse(now.x,now.z)){houseLevel=0;characterY=0;}
+ else {if(houseLevel===0)houseLevel=1;characterY=houseLevel===2?HOUSE_UPPER_FLOOR_Y:0;}
+ cafeInside=insideCafe(now.x,now.z);
+ const indoor=houseLevel!==0||cafeInside;
+ // Legacy input commands use old frame units; Engine camera uses real seconds.
+ cameraRig.update(commands,dt/60,{
+   horizontalDistance:(indoor?5.5:12)*(engineInputAdapter?.zoomFactor??1),
+   targetY:indoor?characterY+1.35:1.65
+ });
+ npcManager.update(dt/60,{...cameraRig.getPose({x:now.x,z:now.z},0),playerX:now.x,playerZ:now.z});
+ wallFade+=(wallTarget()-wallFade)*Math.min(1,.16*dt);
+ cafeWallFade+=(cafeWallTarget()-cafeWallFade)*Math.min(1,.16*dt);
+ if(Math.abs(cafeWallFade-cafeWallTarget())<.005)cafeWallFade=cafeWallTarget();
+ if(Math.abs(wallFade-wallTarget())<.005)wallFade=wallTarget();
+}
+function resetHouse(){releaseEngineInput();cameraRig.reset();wallFade=1;cafeWallFade=1;houseLevel=0;cafeInside=false;characterY=0;}
+
+
+function hiddenPart(name){if(cafeInside&&name==='cafe-roof')return true;if(!houseLevel)return false;if(['roof','chimney'].includes(name))return true;return houseLevel===1&&['interior-upper-floor','interior-bedroom','interior-bedroom-rug'].includes(name);}
+
+function wallTarget(){if(!houseLevel)return 1;return Math.cos(cameraDirection())>0.025?0:1;}
+function cafeWallTarget(){if(!cafeInside)return 1;return Math.cos(cameraDirection())>0.025?0:1;}
+function wallOpacity(name){if(name==='front-wall')return wallFade;if(['cafe-front-wall','cafe-front-glass','cafe-front-trim','cafe-sign'].includes(name))return cafeWallFade;return 1;}
+
+const slots={A:null,B:null};
+const visible=s=>renderMode==='compare'||renderMode===s;
+function drop(s){slots[s]?.view.dispose();slots[s]=null;}
+function sync(){
+ view.setRenderMode(renderMode);
+ for(const s of ['A','B']){
+  if(!visible(s))continue;
+  const config=screenConfigs[s],source=activeWorld==='free'?'old':config.map;
+  const key=[activeWorld,source,config.engine].join(':');
+  if(slots[s]?.key===key)continue;
+  drop(s);const canvas=view.replaceCanvas(s);
+  const instance=createWorldView({canvas,environment,onStatus:message=>{if(slots[s]?.view===instance)publishRuntimeStatus('map-source-status',s+' '+message);}});
+  slots[s]={key,view:instance};
+  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance)publishRuntimeStatus('renderer-status',s+' 描画準備完了');}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
+ }
+}
+function setWorld(name){
+ if(!['forest','matsudo','free'].includes(name))return false;
+ for(const s of ['A','B'])drop(s);
+ activeWorld=name;
+ if(name==='forest'){core=sim.core;core.reset();}else{
+  const ground=new GroundBounds({centerX:0,centerZ:0,width:2000,depth:2000});
+  core=new CharacterMotionCore2D({ground,collision:new CollisionWorld2D({obstacles:[],characterRadius:.30,maxStep:.12}),initialState:{x:-42,z:28,angle:-Math.PI/2,spin:0},tapRadians:.14,spinRadiansPerFrame:.025,moveUnitsPerFrame:.095,deadzone:.06});
+ }
+ resetHouse();engineInputAdapter.resetZoom();flightAltitude=name==='forest'?0:20;
+ if(name!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
+ npcManager.setPopulation(1);renderMode='B';mapVisible=false;view.setMapVisible(false);sync();publishGameState();
+ try{localStorage.setItem('komorebi3d-last-world-dev',name);}catch(_){}
+ return true;
+}
+const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
+const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){setWorld(activeWorld);},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);publishGameState();},setMapVisible(v){mapVisible=Boolean(v);view.setMapVisible(mapVisible);publishGameState();},setLabelDebugVisible(){publishRuntimeStatus('label-status','ラベル接続は移行中');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
+mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
+mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
+mountEnginePanel(document,{mountAtmosphere:mountAtmosphereTabs,onChange:minutes=>environment.setMinutes(minutes)});
+mountDefaultPanelLayoutEditor(document);
+for(const id of ['logo-cache-diagnostic','async-logo-log-panel','label-debug-toggle'])$(id)?.setAttribute('hidden','');
+publishRuntimeStatus('launch-diagnostic','Play / World / Engine 接続');
+publishRuntimeStatus('label-status','建物ラベル：移行中');
+publishRuntimeStatus('input-status','左側で移動・右側スワイプで視点変更');
+const item=(id,geometry,position,yaw=0)=>({id,geometry,position,yaw,opacity:1,visible:true});
+let last=0,fpsStart=0,frames=0,lastMap=0;
+function frame(t){
+ const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
+ try{
+ if(!document.hidden)update(dt,inputManager.poll());
+ const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
+ const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
+ for(const s of ['A','B'])if(visible(s)&&slots[s]){
+  slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})});
+  if(mapVisible&&t-lastMap>=200)view.paintMap({screen:s,worldId:activeWorld,playerX:game.x,playerZ:game.z,agents:activeWorld==='forest'?npcManager.agents:[],cafeX:CAFE_X,cafeZ:CAFE_Z,features:slots[s].view.getMapFeatures(),mapSpan:2000});
+ }
+ if(t-lastMap>=200){lastMap=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
+ if(++frames&&t-fpsStart>=1000){publishRuntimeStatus('fps','FPS '+Math.round(frames*1000/(t-fpsStart)));frames=0;fpsStart=t;}
+ }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
+ requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)inputManager.pause();else inputManager.resume();last=0;});
+window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden)inputManager.resume();});
+let saved='forest';try{saved=localStorage.getItem('komorebi3d-last-world-dev')||'forest';}catch(_){}setWorld(['forest','matsudo','free'].includes(saved)?saved:'forest');requestAnimationFrame(frame);

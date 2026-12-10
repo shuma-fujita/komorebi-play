@@ -125,8 +125,25 @@ function setWorld(name){
  try{localStorage.setItem('komorebi3d-last-world-dev',name);}catch(_){}
  return true;
 }
+// The 2D map is independent of GPU readiness and errors, like the upstream UI.
+function paintDebugMap(){
+ if(!mapVisible)return;
+ for(const screen of ['A','B']){
+  if(!visible(screen))continue;
+  try{
+   view.paintMap({screen,worldId:activeWorld,playerX:game.x,playerZ:game.z,
+    agents:activeWorld==='forest'?npcManager.agents:[],cafeX:CAFE_X,cafeZ:CAFE_Z,
+    features:activeWorld==='forest'?null:(slots[screen]?.view.getMapFeatures()??null),mapSpan:2000});
+  }catch(error){publishRuntimeStatus('map-source-status','マップ表示失敗 '+screen+': '+error.message);console.error(error);}
+ }
+}
+function setMiniMapVisible(value){
+ mapVisible=Boolean(value);view.setMapVisible(mapVisible);
+ if(mapVisible)paintDebugMap();
+ publishGameState();
+}
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
-const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){setWorld(activeWorld);},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);publishGameState();},setMapVisible(v){mapVisible=Boolean(v);view.setMapVisible(mapVisible);publishGameState();},setLabelDebugVisible(){publishRuntimeStatus('label-status','ラベル接続は移行中');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
+const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){setWorld(activeWorld);},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','ラベル接続は移行中');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 mountEnginePanel(document,{mountAtmosphere:mountAtmosphereTabs,onChange:minutes=>environment.setMinutes(minutes)});
@@ -136,7 +153,7 @@ publishRuntimeStatus('launch-diagnostic','Play / World / Engine 接続');
 publishRuntimeStatus('label-status','建物ラベル：移行中');
 publishRuntimeStatus('input-status','左側で移動・右側スワイプで視点変更');
 const item=(id,geometry,position,yaw=0)=>({id,geometry,position,yaw,opacity:1,visible:true});
-let last=0,fpsStart=0,frames=0,lastMap=0;
+let last=0,fpsStart=0,frames=0,lastMap=0,lastPosition=0;
 function frame(t){
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
  try{
@@ -145,11 +162,11 @@ function frame(t){
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
  for(const s of ['A','B'])if(visible(s)&&slots[s]){
   slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})});
-  if(mapVisible&&t-lastMap>=200)view.paintMap({screen:s,worldId:activeWorld,playerX:game.x,playerZ:game.z,agents:activeWorld==='forest'?npcManager.agents:[],cafeX:CAFE_X,cafeZ:CAFE_Z,features:slots[s].view.getMapFeatures(),mapSpan:2000});
  }
- if(t-lastMap>=200){lastMap=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
+ if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
  if(++frames&&t-fpsStart>=1000){publishRuntimeStatus('fps','FPS '+Math.round(frames*1000/(t-fpsStart)));frames=0;fpsStart=t;}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
+ if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
  requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)inputManager.pause();else inputManager.resume();last=0;});

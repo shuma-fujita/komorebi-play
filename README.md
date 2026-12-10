@@ -9,3 +9,5 @@
 Playの統合起動ページを追加。Actionsで構文・固定依存・NPC1000体・衝突・キャラクターgeometryを検証し、成功後Pagesへ配信する。Pages設定が必要な場合はSettingsからGitHub Actionsを選択。実機未確認。
 
 統合実機のスクロール問題に対し、旧devのゲーム領域限定touchmove抑止を復元。最終所属はController Engine、Engine4分割時に移植しPlay・Builderから領域指定で利用する。Worldはロゴ縦横比共有修正版に固定。Graphics Engineへの汎用画像処理移植も4分割工程で対応する。実機再確認待ち。
+
+実機報告: ロゴ縦横比・WebViewスクロール修正はユーザー実機PASS。ミニマップはPlayが表示・更新とゲーム固有マーカーを担当し、Worldが地物情報を供給する。今回、旧devの即時描画と独立した200ms更新を復元。汎用2D描画・画面投影はEngine4分割時にGraphics Engineへ整理する方針。ミニマップの実機再確認待ち。

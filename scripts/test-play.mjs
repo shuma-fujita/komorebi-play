@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createForestSimulation} from '../komorebi3d/forest-simulation.js';
 import {createActorGeometry} from '../komorebi3d/actor-geometry.js';
-import {createMeshGeometry} from '../.engine-ci/engine/3d/renderer/MeshRenderSnapshot.js';
+import {createMeshGeometry} from '../.engine-ci/engine/graphics/renderer/MeshRenderSnapshot.js';
 const sim=createForestSimulation();
 assert.equal(sim.npcManager.setPopulation(1000),1000);
 assert.equal(new Set(sim.npcManager.agents.map(a=>a.id)).size,1000);

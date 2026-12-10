@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine 26f9df25a92c9e6c59b041d637bdb7b0045df5a4 / World 2353389b677313ddd660df5a5611e2edd4457b67。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine 7e89a18d7fe96211f599e5a7cf3e1f25d3f43bf1 / World 64928dec66ab29f4ac570ff95bcb378099ff295e。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 
@@ -23,3 +23,5 @@ Worldのロゴ非同期起動修正版へ更新。Registryログの地図生成�
 機能方針: 建物ラベル・テナント情報・ラベルデバッグ・地図ファイル名はBuilderのみ。Playは上野駅上空200mの初期視点と、地図を再読み込みしない本家リセットを復元。開発診断は現行維持。実機確認待ち。
 
 深度精度の共通Engine接続。Playが従来のヘリ保護球（半径2.5m、余裕0.5m、中心高度+1.65m）を提供。Worldの高度ポリシー・森設定を維持。実機確認待ち。
+
+4分割Engineと新Worldに直接接続。深度精度はユーザー実機PASS済み、分割後の統合実機確認待ち。

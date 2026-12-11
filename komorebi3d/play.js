@@ -1,19 +1,21 @@
+import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/graphics/renderer/FrameRateMeter.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2e0981b277a3e85cac43f6b8900a1bb559c1d81b/komorebi3d/frame-rate-indicator.js';
 
-import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@d19834f26363fc45726e4f0963f9ad1f79e3d4a9/engine/controller/input/InputManager.js';
-import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@d19834f26363fc45726e4f0963f9ad1f79e3d4a9/engine/graphics/camera/FollowCameraRig.js';
-import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@d19834f26363fc45726e4f0963f9ad1f79e3d4a9/engine/world/collision/GroundBounds.js';
-import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@d19834f26363fc45726e4f0963f9ad1f79e3d4a9/engine/world/collision/CollisionWorld2D.js';
-import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@d19834f26363fc45726e4f0963f9ad1f79e3d4a9/engine/world/core/CharacterMotionCore2D.js';
-import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@d19834f26363fc45726e4f0963f9ad1f79e3d4a9/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@7b83abe4364aea5e589aa7f0d04ecd77214e6098/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@7b83abe4364aea5e589aa7f0d04ecd77214e6098/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@7b83abe4364aea5e589aa7f0d04ecd77214e6098/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@7b83abe4364aea5e589aa7f0d04ecd77214e6098/komorebi3d/maps/map-motion.js';
+import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/controller/input/InputManager.js';
+import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/graphics/camera/FollowCameraRig.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/world/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/world/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/world/core/CharacterMotionCore2D.js';
+import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c6b5e8968cb707c866f31498ad45e46b80efc83c/engine/graphics/renderer/MeshRenderSnapshot.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2e0981b277a3e85cac43f6b8900a1bb559c1d81b/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2e0981b277a3e85cac43f6b8900a1bb559c1d81b/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2e0981b277a3e85cac43f6b8900a1bb559c1d81b/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2e0981b277a3e85cac43f6b8900a1bb559c1d81b/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@7b83abe4364aea5e589aa7f0d04ecd77214e6098/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2e0981b277a3e85cac43f6b8900a1bb559c1d81b/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js';
@@ -142,12 +144,13 @@ function resetGameForTest(){
 }
 const registryLogs=[];
 const slots={A:null,B:null};
+const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRateMeter(createFrameRateIndicator(document.getElementById('panel-'+screen.toLowerCase())).setFps)]));
 const visible=s=>renderMode==='compare'||renderMode===s;
-function drop(s){slots[s]?.view.dispose();slots[s]=null;}
+function drop(s){slots[s]?.view.dispose();slots[s]=null;frameRates[s].reset();}
 function sync(){
  view.setRenderMode(renderMode);
  for(const s of ['A','B']){
-  if(!visible(s))continue;
+  if(!visible(s)){frameRates[s].reset();continue;}
   const config=screenConfigs[s],source=activeWorld==='free'?'old':config.map;
   const key=[activeWorld,source,config.engine].join(':');
   if(slots[s]?.key===key)continue;
@@ -202,7 +205,7 @@ publishRuntimeStatus('launch-diagnostic','Play / World / Engine 接続');
 publishRuntimeStatus('label-status','建物ラベル：Builder専用');
 publishRuntimeStatus('input-status','左側で移動・右側スワイプで視点変更');
 const item=(id,geometry,position,yaw=0)=>({id,geometry,position,yaw,opacity:1,visible:true});
-let last=0,fpsStart=0,frames=0,lastMap=0,lastPosition=0;
+let last=0,lastMap=0,lastPosition=0;
 function frame(t){
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
  try{
@@ -210,14 +213,13 @@ function frame(t){
  const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
  for(const s of ['A','B'])if(visible(s)&&slots[s]){
-  slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})});
+  if(slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})}))frameRates[s].frame(t);else frameRates[s].reset();
  }
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
- if(++frames&&t-fpsStart>=1000){publishRuntimeStatus('fps','FPS '+Math.round(frames*1000/(t-fpsStart)));frames=0;fpsStart=t;}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
  if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
  requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)inputManager.pause();else inputManager.resume();last=0;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
 window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden)inputManager.resume();});
 const restored=restorePlaySettings(defaults);setWorld(restored.worldId,{restored});requestAnimationFrame(frame);

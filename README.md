@@ -2,7 +2,7 @@
 
 ゲーム操作・キャラクター・NPC・ゲーム進行・統合実機画面を担当する。
 
-固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine d19834f26363fc45726e4f0963f9ad1f79e3d4a9 / World 7b83abe4364aea5e589aa7f0d04ecd77214e6098。
+固定移行元: komorebi e6c7c6af063ecfae0708c80867df939dbf0e0c1e / Engine c6b5e8968cb707c866f31498ad45e46b80efc83c / World 2e0981b277a3e85cac43f6b8900a1bb559c1d81b。
 
 旧UIと操作仕様を維持し、WorldとEngineに接続する。専用Labは追加しない。Builderの編集・認証は移植対象外。現在は移行中、Pages・実機未検証。
 
@@ -30,9 +30,9 @@ Worldのロゴ非同期起動修正版へ更新。Registryログの地図生成�
 
 Play専用1キーにテスト操作パネル設定を統合。起動時に全設定を復元し、旧共通キーには読み書きしない。ワールド切替・リセットの既存挙動は維持（リセットでA/B設定も既定値へ）。実機確認待ち。
 
-World固定参照を 7b83abe4364aea5e589aa7f0d04ecd77214e6098 に更新。地図データはWorld mainに追従し、OSM差分・localStorage管理パネルをBuilderと共通化。実機未確認。
+World固定参照を 2e0981b277a3e85cac43f6b8900a1bb559c1d81b に更新。地図データはWorld mainに追従し、OSM差分・localStorage管理パネルをBuilderと共通化。実機未確認。
 
-Worldの共通ロゴ制御 7b83abe4364aea5e589aa7f0d04ecd77214e6098 に接続。Builderと同じ取得・候補登録・描画更新経路を利用。実機再確認待ち。
+Worldの共通ロゴ制御 2e0981b277a3e85cac43f6b8900a1bb559c1d81b に接続。Builderと同じ取得・候補登録・描画更新経路を利用。実機再確認待ち。
 
 共通球面座標・描画基盤と既存PNGのCORS対応Worldへ固定参照を更新。実機未確認。動的物体の球面運動は別工程。
 

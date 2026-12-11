@@ -1,4 +1,5 @@
 // UI only: no Engine, map, storage or rendering dependency.
+import {engineIcon} from './engine-icons.js';
 export function wrapDayMinutes(value){
  return ((Math.round(value)%1440)+1440)%1440;
 }
@@ -14,7 +15,7 @@ export function mountEnginePanel(doc,{onChange=()=>{},mountAtmosphere=null}={}){
  panel.setAttribute('role','region');
  panel.setAttribute('aria-label','Engineパネル');
  panel.style.cssText='position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:0;overflow:auto;padding:10px;border:1px solid var(--g-border-2,#c6d0c3);border-radius:9px;background:var(--g-surface-2,#f5f7f2);color:var(--g-text,#395c44)';
- panel.innerHTML=`<h2 style="align-self:stretch;margin:0;padding-right:42px;font-size:14px">⚙️ Engine</h2>
+ panel.innerHTML=`<h2 style="align-self:stretch;margin:0;padding-right:42px;font-size:16px;display:flex;align-items:center;gap:8px">${engineIcon('settings','currentColor',20)} Engine</h2>
  <button type="button" class="panel-help-button" aria-label="このエリアの名前：Engineパネル" aria-describedby="engine-help-overlay"><span>ⓘ</span></button>
  <strong style="font-size:13px">日照設定</strong>
  <svg data-day-dial viewBox="0 0 200 200" width="200" height="200" role="slider" tabindex="0" aria-label="日照時刻" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="720" style="display:block;width:min(100%,200px);height:auto;flex-shrink:0;touch-action:none;user-select:none;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent">

@@ -1,7 +1,7 @@
 // Shared UI: sample exactly the renderer's pinned atmosphere model, without starting 3D.
 import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5d19ecf141d03d6dbcda010dc55093714694aa30/engine/graphics/renderer/AtmosphereModel.js';
 import {sunDirection} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3699cfa0e35ca1f8facd9952fb55f31776aa563/komorebi3d/celestial.js';
-import {mountUniverseControls} from './universe-panel.js';
+import {mountUniverseControls} from './universe-panel.js?v=universe-style-20261211';
 const NS='http://www.w3.org/2000/svg';
 export function skyColorAt(minutes,elevation,azimuth){
  const e=elevation*Math.PI/180,a=azimuth*Math.PI/180,c=Math.cos(e);
@@ -21,7 +21,7 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
  const sky=make('div',{id:'engine-sky-tab',role:'tabpanel','aria-labelledby':'engine-tab-sky',style:'width:100%;min-width:0;flex-direction:column;gap:8px'});
  panel.insertBefore(sky,help);
  const celestial=universe?make('div',{id:'engine-universe-tab',role:'tabpanel','aria-labelledby':'engine-tab-universe',style:'width:100%;min-width:0;flex-direction:column;gap:8px'}):null;
- if(celestial){panel.insertBefore(celestial,help);mountUniverseControls(doc,celestial,universe);}
+ if(celestial){panel.insertBefore(celestial,help);mountUniverseControls(doc,celestial,universe);panel.style.padding='12px';panel.style.gap='12px';}
  panel.style.background='#111d17';panel.style.color='#d5e5d8';panel.style.borderColor='#40594a';
  panel.style.colorScheme='dark';
  const styleButton=(b,selected)=>{b.style.cssText='flex:1;min-width:0;border:1px solid #40594a;border-radius:7px;padding:8px 4px;font:inherit;font-weight:600;background:'+(selected?'#34563e':'#1b2c21')+';color:'+(selected?'#d7ebdc':'#a7bbae');};
@@ -57,7 +57,7 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
  }
  function select(index){
   tabPanels.forEach((p,i)=>p.style.display=i===index?'flex':'none');
-  tabButtons.forEach((b,i)=>{styleButton(b,i===index);b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;});
+  tabButtons.forEach((b,i)=>{styleButton(b,i===index);if(celestial){b.style.fontSize='16px';b.style.minHeight='40px';b.style.borderRadius='8px';b.style.touchAction='manipulation';}b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;});
   if(index===1&&!panel.closest('[hidden]'))render();
  }
  tabButtons.forEach((b,i)=>{b.addEventListener('click',()=>select(i));b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;select(next);tabButtons[next].focus();}});});

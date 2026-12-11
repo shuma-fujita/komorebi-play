@@ -1,5 +1,5 @@
 // UI-only controls, shared by mock and future live connection.
-import {engineIcon} from './engine-icons.js';
+import {engineIcon} from './engine-icons.js?v=rotate-ccw-v3';
 export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,moonGain:100000,starGain:1});
 export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChange=()=>{}}={}){
  let state={...UNIVERSE_DEFAULTS,...initial};

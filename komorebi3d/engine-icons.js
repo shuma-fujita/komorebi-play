@@ -5,7 +5,7 @@ const paths={
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
  moon:'<path d="M20.985 12.486A9 9 0 1 1 11.514 3.015 7 7 0 0 0 20.985 12.486Z"/>',
  star:'<path d="M11.5 2.9a.55.55 0 0 1 1 0l2.7 5.5 6.1.9a.55.55 0 0 1 .3.94l-4.4 4.3 1.04 6.1a.55.55 0 0 1-.8.58L12 18.35l-5.44 2.86a.55.55 0 0 1-.8-.58l1.04-6.1-4.4-4.3a.55.55 0 0 1 .3-.94l6.1-.9z"/>',
- reset:'<path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.36-2.64L3 15m0 0v6m0-6h6" transform="translate(24 0) scale(-1 1)"/>',
+ reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
 };
 export function engineIcon(name,color='currentColor',size=18){
  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;vertical-align:middle">'+paths[name]+'</svg>';

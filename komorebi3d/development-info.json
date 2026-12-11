@@ -1,6 +1,6 @@
 {
-  "engine": "9cc0dc077e16da0ddb24cb03c49d23f3878b6f84",
+  "engine": "9a855bbde04252eed3dfc571b5a3be3f4fcfeaa5",
   "forest": "旧森林操作・キャラクター接続",
   "matsudo": "共通の球面移動・物体姿勢・カメラ座標へ接続",
-  "common": "common: 影のバイアス25cmで遠方ちらつきの比較試験"
+  "common": "影のちらつき調査用ログ・比較機能（専用URL）"
 }

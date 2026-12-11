@@ -1,5 +1,3 @@
-import {loadFaintStars} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/faint-stars.js';
-import {loadDiffuseSky} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/diffuse-sky.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/graphics/renderer/FrameRateMeter.js';
 import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/frame-rate-indicator.js';
 
@@ -20,8 +18,8 @@ import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './d
 import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
-import {mountAtmosphereTabs} from './atmosphere-panel.js?v=milky-way-separate-v1';
-import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=milky-way-separate-v1';
+import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-only-v1';
+import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 window.__komorebiModuleStarted=true;
@@ -32,14 +30,6 @@ mountGameScrollGuard(view);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const environment=createWorldEnvironment(),actors=createActorGeometry(createMeshGeometry);
 const universeSettings=restoreUniverseSettings(UNIVERSE_DEFAULTS);
-// Benchmark modes are mutually exclusive to avoid double-counting background stars.
-const faintMode=new URLSearchParams(location.search).get('faint');
-const faintCount=Number(faintMode);
-if([50000,100000,114555].includes(faintCount)){
- loadFaintStars(faintCount).then(stars=>{environment.setFaintStars(stars);console.info('Faint star benchmark ready:',stars.length);}).catch(error=>console.error('Faint star benchmark unavailable',error));
-}else if(faintMode!=='0'){
- loadDiffuseSky().then(map=>environment.setDiffuseSky(map)).catch(error=>console.warn('Observed diffuse sky unavailable; retaining individual stars',error));
-}
 environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;
 let core=sim.core,activeWorld='forest',flightAltitude=0,wallFade=1,cafeWallFade=1,renderMode='B',mapVisible=false;

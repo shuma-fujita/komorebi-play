@@ -1,6 +1,6 @@
 // UI-only controls, shared by mock and future live connection.
 import {engineIcon} from './engine-icons.js?v=rotate-ccw-v3';
-export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,moonGain:100000,starGain:1,diffuseGain:1});
+export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,moonGain:100000,starGain:1});
 export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChange=()=>{}}={}){
  let state={...UNIVERSE_DEFAULTS,...initial};
  const make=(tag,style,text)=>{const e=doc.createElement(tag);e.style.cssText=style;if(text!==undefined)e.textContent=text;return e;};
@@ -25,7 +25,7 @@ export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChan
  const track=toggle.querySelector('rect'),thumb=toggle.querySelector('circle');
  line.append(named('月・太陽の軌跡','orbit','#91b69c'),toggle);root.append(line);
  const controls=[];
- for(const [key,label,min,max,step,icon,color] of [['sunHalo','太陽の眩しさ',0,10,.1,'sun','#e5ba69'],['moonGain','月光増幅倍率',1,200000,1,'moon','#b5c8e0'],['starGain','恒星の明るさ',0,10,.1,'star','#e5ba69'],['diffuseGain','天の川の明るさ',0,10,.1,'orbit','#b6a2dc']]){
+ for(const [key,label,min,max,step,icon,color] of [['sunHalo','太陽の眩しさ',0,10,.1,'sun','#e5ba69'],['moonGain','月光増幅倍率',1,200000,1,'moon','#b5c8e0'],['starGain','恒星の明るさ',0,10,.1,'star','#e5ba69']]){
   const group=make('div','border-top:1px solid #40594a;padding-top:16px;display:grid;gap:9px;min-width:0');
   const header=make('label',rowStyle),out=make('output','font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px');
   const input=make('input','width:100%;min-width:0;height:38px;margin:0;padding:0;touch-action:pan-y');

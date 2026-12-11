@@ -1,22 +1,23 @@
-import {loadDiffuseSky} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/diffuse-sky.js';
-import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/frame-rate-indicator.js';
+import {loadFaintStars} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/faint-stars.js';
+import {loadDiffuseSky} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/diffuse-sky.js';
+import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/graphics/renderer/FrameRateMeter.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/frame-rate-indicator.js';
 
-import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/controller/input/InputManager.js';
-import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/graphics/camera/FollowCameraRig.js';
-import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/world/collision/GroundBounds.js';
-import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/world/collision/CollisionWorld2D.js';
-import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/world/core/CharacterMotionCore2D.js';
-import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@aee27cbcacfa64d2ccd4f1e26c6b5b54e60134b3/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/maps/map-motion.js';
+import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/controller/input/InputManager.js';
+import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/graphics/camera/FollowCameraRig.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/world/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/world/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/world/core/CharacterMotionCore2D.js';
+import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@1f10ada8424b24eaf3e04b5d5b57396797e9be04/engine/graphics/renderer/MeshRenderSnapshot.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@dff35f68cf25147b47f2a99f730f5a265a98121a/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8347ae234451473d60aebb028c83199a3ce7ff1e/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=milky-way-separate-v1';
@@ -31,7 +32,14 @@ mountGameScrollGuard(view);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const environment=createWorldEnvironment(),actors=createActorGeometry(createMeshGeometry);
 const universeSettings=restoreUniverseSettings(UNIVERSE_DEFAULTS);
-loadDiffuseSky().then(map=>environment.setDiffuseSky(map)).catch(error=>console.warn('Observed diffuse sky unavailable; retaining individual stars',error));
+// Benchmark modes are mutually exclusive to avoid double-counting background stars.
+const faintMode=new URLSearchParams(location.search).get('faint');
+const faintCount=Number(faintMode);
+if([50000,100000,114555].includes(faintCount)){
+ loadFaintStars(faintCount).then(stars=>{environment.setFaintStars(stars);console.info('Faint star benchmark ready:',stars.length);}).catch(error=>console.error('Faint star benchmark unavailable',error));
+}else if(faintMode!=='0'){
+ loadDiffuseSky().then(map=>environment.setDiffuseSky(map)).catch(error=>console.warn('Observed diffuse sky unavailable; retaining individual stars',error));
+}
 environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;
 let core=sim.core,activeWorld='forest',flightAltitude=0,wallFade=1,cafeWallFade=1,renderMode='B',mapVisible=false;

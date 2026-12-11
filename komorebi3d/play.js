@@ -1,18 +1,19 @@
 
-import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@4a1cb37a4cbbbfd65916d12a48245900dfea6b27/engine/controller/input/InputManager.js';
-import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@4a1cb37a4cbbbfd65916d12a48245900dfea6b27/engine/graphics/camera/FollowCameraRig.js';
-import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@4a1cb37a4cbbbfd65916d12a48245900dfea6b27/engine/world/collision/GroundBounds.js';
-import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@4a1cb37a4cbbbfd65916d12a48245900dfea6b27/engine/world/collision/CollisionWorld2D.js';
-import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@4a1cb37a4cbbbfd65916d12a48245900dfea6b27/engine/world/core/CharacterMotionCore2D.js';
-import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@4a1cb37a4cbbbfd65916d12a48245900dfea6b27/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1e6d388a08a3d898a990da7e25a98766913401ba/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1e6d388a08a3d898a990da7e25a98766913401ba/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1e6d388a08a3d898a990da7e25a98766913401ba/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5f575a6dae6d20754ed27dd828c16529d717fa9f/engine/controller/input/InputManager.js';
+import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5f575a6dae6d20754ed27dd828c16529d717fa9f/engine/graphics/camera/FollowCameraRig.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5f575a6dae6d20754ed27dd828c16529d717fa9f/engine/world/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5f575a6dae6d20754ed27dd828c16529d717fa9f/engine/world/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5f575a6dae6d20754ed27dd828c16529d717fa9f/engine/world/core/CharacterMotionCore2D.js';
+import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5f575a6dae6d20754ed27dd828c16529d717fa9f/engine/graphics/renderer/MeshRenderSnapshot.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1a9c2afbe83f8c167e239db4daecf93812783fa4/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1a9c2afbe83f8c167e239db4daecf93812783fa4/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1a9c2afbe83f8c167e239db4daecf93812783fa4/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1a9c2afbe83f8c167e239db4daecf93812783fa4/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1e6d388a08a3d898a990da7e25a98766913401ba/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@1a9c2afbe83f8c167e239db4daecf93812783fa4/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js';
@@ -26,6 +27,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const environment=createWorldEnvironment(),actors=createActorGeometry(createMeshGeometry);
 const sim=createForestSimulation(),npcManager=sim.npcManager;
 let core=sim.core,activeWorld='forest',flightAltitude=0,wallFade=1,cafeWallFade=1,renderMode='B',mapVisible=false;
+let mapMotion=null;
+function resetMapMotion(){
+ if(activeWorld==='forest'){mapMotion=null;return;}
+ const [gridX,gridY]=activeWorld==='free'?[-6,-4]:[0,0];
+ const coordinates=createMapCoordinates({id:gridX+'_'+gridY,gridX,gridY,sizeM:2000});
+ const {x,z}=core.getState();
+ mapMotion=createMapMotion(coordinates,{x,z,height:flightAltitude},p=>({x:clamp(p.x,-1000,1000),z:clamp(p.z,-1000,1000),height:clamp(p.height,0,500)}));
+}
 const game=new Proxy({},{get:(_,key)=>core.getState()[key]});
 let screenConfigs={A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}};
 const listeners=new Set(),status={};
@@ -51,8 +60,7 @@ function update(dt,commands){
  cameraRig.state.applyInput(drag.x,drag.y,.0055);
  // Left-stick displacement defines speed; heading is relative to the free camera.
  const stickX=commands.moveX,stickY=commands.moveY,{yaw,pitch}=cameraRig.snapshot();
- // The flight vector follows the shared camera pitch. The existing Engine
- // CharacterMotionCore2D still owns horizontal movement and map boundaries.
+ // The control vector follows camera pitch; map motion owns spatial movement.
  const flying=activeWorld!=='forest';
  const forward=stickY*(flying?Math.cos(pitch):1);
  const worldX=stickX*Math.cos(yaw)+forward*Math.sin(yaw);
@@ -66,8 +74,11 @@ function update(dt,commands){
  }
  // Undo Core's actor-relative basis so travel stays camera-relative while turning.
  const facing=core.getState().angle,co=Math.cos(facing),si=Math.sin(facing);
- core.update(flying?dt*5:dt,{x:worldX*co-worldZ*si,y:worldX*si+worldZ*co});
- if(flying)flightAltitude=clamp(flightAltitude+Math.sin(pitch)*stickY*.095*dt*5,0,500);
+ if(mapMotion){
+  const speed=.095*dt*5,horizontal=Math.hypot(worldX,worldZ)>.06;
+  const next=mapMotion.move({east:horizontal?worldX*speed:0,south:horizontal?worldZ*speed:0,up:Math.sin(pitch)*stickY*speed});
+  core.teleport(next.x,next.z);flightAltitude=next.height;
+ }else core.update(dt,{x:worldX*co-worldZ*si,y:worldX*si+worldZ*co});
  const now=core.getState(),isStair=activeWorld==='forest'&&onStairs(now.x,now.z);
  if(activeWorld!=='forest'){
   characterY=0;houseLevel=0;cafeInside=false;
@@ -105,6 +116,7 @@ function applyFreeOpening(){
  if(!freeOpeningView)return;
  core.teleport(freeOpeningView.x,freeOpeningView.z);
  flightAltitude=freeOpeningView.altitude;
+ resetMapMotion();
  cameraRig.state.yaw=freeOpeningView.yaw;cameraRig.state.pitch=freeOpeningView.pitch;cameraRig.targetY=flightAltitude+1.65;
 }
 function setUenoOpeningView(map){
@@ -123,6 +135,7 @@ function setUenoOpeningView(map){
 function resetGameForTest(){
  core.reset();resetHouse();engineInputAdapter.resetZoom();flightAltitude=activeWorld==='forest'?0:20;
  if(activeWorld!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
+ resetMapMotion();
  if(activeWorld==='free')applyFreeOpening();
  npcManager.setPopulation(1);npcManager.maxDrawn=65;npcManager.maxDrawDistance=70;
  mapVisible=false;view.setMapVisible(false);renderMode='B';screenConfigs=structuredClone(defaults.screens);sync();persistSettings();publishRuntimeStatus('collision-status','衝突判定：待機中');publishGameState();
@@ -154,6 +167,7 @@ function setWorld(name,{restored=null}={}){
  }
  resetHouse();engineInputAdapter.resetZoom();flightAltitude=name==='forest'?0:20;
  if(name!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
+ resetMapMotion();
  npcManager.setPopulation(restored?.npcCount??1);renderMode=restored?.renderMode??'B';mapVisible=restored?.mapVisible??false;
  if(restored){screenConfigs=restored.screens;npcManager.maxDrawn=restored.npcRenderLimit;npcManager.maxDrawDistance=restored.npcRenderDistance;}
  view.setMapVisible(mapVisible);sync();if(mapVisible)paintDebugMap();if(!restored)persistSettings();publishGameState();

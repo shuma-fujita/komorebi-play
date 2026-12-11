@@ -1,6 +1,7 @@
 // Shared UI: sample exactly the renderer's pinned atmosphere model, without starting 3D.
 import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5d19ecf141d03d6dbcda010dc55093714694aa30/engine/graphics/renderer/AtmosphereModel.js';
 import {sunDirection} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3699cfa0e35ca1f8facd9952fb55f31776aa563/komorebi3d/celestial.js';
+import {mountUniverseControls} from './universe-panel.js';
 const NS='http://www.w3.org/2000/svg';
 export function skyColorAt(minutes,elevation,azimuth){
  const e=elevation*Math.PI/180,a=azimuth*Math.PI/180,c=Math.cos(e);
@@ -8,7 +9,7 @@ export function skyColorAt(minutes,elevation,azimuth){
  const view=[c*Math.sin(a),Math.sin(e),-c*Math.cos(a)];
  return '#'+skyDisplayRgb(skyRadiance(view,sunDirection(minutes))).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 }
-export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,caption='共通大気モデル・太陽/月の円盤と霧を除く'}={}){
+export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,caption='共通大気モデル・太陽/月の円盤と霧を除く',universe=null}={}){
  const make=(tag,attrs={},text)=>{const e=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
  const svg=(tag,attrs={},text)=>{const e=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
  const tabs=make('div',{role:'tablist','aria-label':'Engine設定',style:'display:flex;gap:4px;width:100%;flex-shrink:0'});
@@ -19,10 +20,13 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
  panel.insertBefore(tabs,help);panel.insertBefore(clock,help);
  const sky=make('div',{id:'engine-sky-tab',role:'tabpanel','aria-labelledby':'engine-tab-sky',style:'width:100%;min-width:0;flex-direction:column;gap:8px'});
  panel.insertBefore(sky,help);
+ const celestial=universe?make('div',{id:'engine-universe-tab',role:'tabpanel','aria-labelledby':'engine-tab-universe',style:'width:100%;min-width:0;flex-direction:column;gap:8px'}):null;
+ if(celestial){panel.insertBefore(celestial,help);mountUniverseControls(doc,celestial,universe);}
  panel.style.background='#111d17';panel.style.color='#d5e5d8';panel.style.borderColor='#40594a';
  panel.style.colorScheme='dark';
  const styleButton=(b,selected)=>{b.style.cssText='flex:1;min-width:0;border:1px solid #40594a;border-radius:7px;padding:8px 4px;font:inherit;font-weight:600;background:'+(selected?'#34563e':'#1b2c21')+';color:'+(selected?'#d7ebdc':'#a7bbae');};
- const tabButtons=['時計','大気'].map((label,i)=>{const b=make('button',{type:'button',role:'tab',id:i?'engine-tab-sky':'engine-tab-clock','aria-controls':i?sky.id:clock.id},label);tabs.append(b);return b;});
+ const tabPanels=celestial?[clock,sky,celestial]:[clock,sky];
+ const tabButtons=(celestial?['時計','大気','Universe']:['時計','大気']).map((label,i)=>{const b=make('button',{type:'button',role:'tab',id:tabPanels[i].getAttribute('aria-labelledby'),'aria-controls':tabPanels[i].id},label);tabs.append(b);return b;});
  const title=make('div',{style:'display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px'});
  const time=make('strong',{style:'font-size:16px;font-variant-numeric:tabular-nums'},'12:00');title.append(make('span',{},'24時間の空'),time);sky.append(title);
  const compass=make('div',{style:'display:flex;gap:4px','aria-label':'空を見る方角'});sky.append(compass);
@@ -52,12 +56,12 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
   cells.replaceChildren(fragment);dirty=false;
  }
  function select(index){
-  clock.style.display=index===0?'flex':'none';sky.style.display=index===1?'flex':'none';
+  tabPanels.forEach((p,i)=>p.style.display=i===index?'flex':'none');
   tabButtons.forEach((b,i)=>{styleButton(b,i===index);b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;});
   if(index===1&&!panel.closest('[hidden]'))render();
  }
- tabButtons.forEach((b,i)=>{b.addEventListener('click',()=>select(i));b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(1-i);tabButtons[1-i].focus();}});});
+ tabButtons.forEach((b,i)=>{b.addEventListener('click',()=>select(i));b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;select(next);tabButtons[next].focus();}});});
  panel.addEventListener('komorebi:panel-shown',()=>{if(sky.style.display!=='none')render();});
- select(1);
+ select(celestial?2:1);
  return {setMinutes(value){minutes=value;slider.value=String(value);time.textContent=String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');const [x2,y2]=point(140,minutes*Math.PI/720);for(const line of [handBack,handFront]){line.setAttribute('x2',x2);line.setAttribute('y2',y2);}}};
 }

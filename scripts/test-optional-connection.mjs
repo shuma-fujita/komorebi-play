@@ -47,3 +47,11 @@ const bridge=product.slice(product.indexOf('getViewport(side){'),product.indexOf
 assert(!bridge.includes('getMapFeatures')&&!bridge.includes('getLabels')&&!bridge.includes('slot.snapshot'));
 assert(bridge.includes('if(!state)return null')&&bridge.includes('ready:true,complete:state.ready'));
 console.log('Play on-demand building bridge PASS');
+
+const phases=[];let captured;
+const broken=createOptionalConnection({load:async()=>({}),mount(){throw new TypeError('mount failure');},onPhase:s=>phases.push(s),onError:(e,phase)=>{captured={message:e.message,phase};}});
+assert.equal(await broken.enable(),false);assert.deepEqual(phases,['import-start','import-ok','mount-start','mount-failed']);assert.deepEqual(captured,{message:'mount failure',phase:'mount'});
+const importPhases=[];const importBroken=createOptionalConnection({load:async()=>{throw Error('network');},mount(){assert.fail();},onPhase:s=>importPhases.push(s)});assert.equal(await importBroken.enable(),false);assert.deepEqual(importPhases,['import-start','import-failed']);
+diag.startAttempt();diag.phase('hammer-tap','ON');diag.phase('error','network');diag.reset();assert(logs.at(-1).includes('error : network'));diag.startAttempt();assert(!logs.at(-1).includes('error : network'));
+assert(product.includes("connectionError||"));assert(product.includes("diagnostics.phase('hammer-tap'"));
+console.log('Connection phase logging and retained failures PASS');

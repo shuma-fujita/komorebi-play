@@ -22,9 +22,9 @@ import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-only-v1';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {createOptionalConnection} from './optional-connection.js';
+import {createOptionalConnection} from './optional-connection.js?v=connection-log-v1';
 import {mountBuilderToggle} from './builder-toggle.js?v=diagnostic-v1';
-import {createConnectionDiagnostics} from './connection-diagnostics.js?v=selection-v1';
+import {createConnectionDiagnostics} from './connection-diagnostics.js?v=connection-log-v1';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -157,6 +157,7 @@ const visible=s=>renderMode==='compare'||renderMode===s;
 // Pages is required for Builder's generated public OAuth configuration.
 const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=selection-v1';
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
+let connectionError='';
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl),
  mount:module=>module.mount({
@@ -172,10 +173,11 @@ const optional=createOptionalConnection({
   // a partial edit session until preview and persistence are connected.
   allowEditing:()=>false,preloadLogo:()=>false,onDiagnostic:event=>diagnostics.record(event)
  }),
- onState:state=>{if(state.busy||!state.enabled)diagnostics.reset();toggle.setState(state);publishRuntimeStatus('label-status',state.busy?'Builder接続中…':state.enabled?'Builder接続済み（タグ表示）':'Builder未接続');},
- onError:error=>publishRuntimeStatus('label-status','Builder接続失敗: '+error.message)
+ onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み（タグ表示）':'Builder未接続'));},
+ onPhase:phase=>diagnostics.phase(phase,phase==='import-start'?pluginUrl:''),
+ onError:(error,phase)=>{connectionError='Builder接続失敗 ['+phase+']: '+(error?.name||'Error')+': '+(error?.message||String(error));diagnostics.phase('error',connectionError);publishRuntimeStatus('label-status',connectionError);console.error('Builder connection',phase,error);}
 });
-const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{void optional.toggle();}});
+const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
 
 function drop(s){slots[s]?.view.dispose();slots[s]=null;frameRates[s].reset();}
 function sync(){

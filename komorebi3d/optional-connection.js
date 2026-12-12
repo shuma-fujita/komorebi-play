@@ -1,6 +1,6 @@
 // Optional module lifecycle. The host supplies the loader and connection context.
 // Loading is triggered by an explicit request, not by constructing the controller.
-export function createOptionalConnection({load,mount,onState=()=>{},onError=()=>{}}){
+export function createOptionalConnection({load,mount,onState=()=>{},onError=()=>{},onPhase=()=>{}}){
  let active=null,loading=null,closed=false;
  const state=()=>({enabled:active!==null,busy:loading!==null});
  const publish=()=>onState(state());
@@ -9,20 +9,23 @@ export function createOptionalConnection({load,mount,onState=()=>{},onError=()=>
   if(loading)return loading;
   if(active)return Promise.resolve(true);
   // Defer entry until loading has been assigned, even for synchronous loaders.
-  loading=Promise.resolve().then(load).then(module=>{
+  let phase='import';
+  loading=Promise.resolve().then(()=>{onPhase('import-start');return load();}).then(module=>{
+   onPhase('import-ok');phase='mount';
    if(closed)return false;
+   onPhase('mount-start');
    const connection=mount(module);
    if(!connection||typeof connection.dispose!=='function')throw Error('Invalid optional connection');
-   active=connection;return true;
-  }).catch(error=>{onError(error);return false;}).finally(()=>{loading=null;publish();});
+   active=connection;onPhase('mount-ok');return true;
+  }).catch(error=>{onPhase(phase+'-failed');onError(error,phase);return false;}).finally(()=>{loading=null;publish();});
   publish();return loading;
  }
  function disable(){
   if(loading)return false;
   if(!active)return true;
-  try{if(active.dispose()===false)return false;}
-  catch(error){onError(error);return false;}
-  active=null;publish();return true;
+  try{onPhase('dispose-start');if(active.dispose()===false){onPhase('dispose-blocked');return false;}}
+  catch(error){onPhase('dispose-failed');onError(error,'dispose');return false;}
+  active=null;onPhase('dispose-ok');publish();return true;
  }
  return {
   get state(){return state();},get current(){return active;},enable,disable,

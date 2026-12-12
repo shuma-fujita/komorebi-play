@@ -1,6 +1,6 @@
 // Shared UI: sample exactly the renderer's pinned atmosphere model, without starting 3D.
 import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/graphics/renderer/AtmosphereModel.js';
-import {sunDirection} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2dda7443d26e34ffcb80e79d585d133215cd90c3/komorebi3d/celestial.js';
+import {sunDirection} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@551065b7cad6f345fe15d651ca4977abac8d043c/komorebi3d/celestial.js';
 import {mountUniverseControls} from './universe-panel.js?v=stars-only-v1';
 const NS='http://www.w3.org/2000/svg';
 export function skyColorAt(minutes,elevation,azimuth){

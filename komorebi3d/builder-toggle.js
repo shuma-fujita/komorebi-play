@@ -1,5 +1,5 @@
 import {engineIcon} from './engine-icons.js';
-// Shared appearance for the approved mock and the future runtime connection.
+// Game-only control for the optional Builder connection.
 export function mountBuilderToggle(surface,{onToggle}){
  const button=surface.ownerDocument.createElement('button');
  button.type='button';button.id='builder-toggle';button.setAttribute('aria-label','Builder編集機能');

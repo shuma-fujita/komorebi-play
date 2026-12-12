@@ -23,3 +23,12 @@ button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 ui.setState({enabled:true});assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-pressed'),'true');
 ui.setState({enabled:true,busy:true});assert(button.disabled);ui.dispose();assert(button.removed);button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 console.log('Optional module lazy loading, guarded detach and approved hammer toggle PASS');
+
+import {readFileSync} from 'node:fs';
+const product=readFileSync('komorebi3d/play.js','utf8');
+assert(product.includes('mountBuilderToggle(view.surface'));
+assert(product.includes('load:()=>import(pluginUrl)'));
+assert(product.includes('allowEditing:()=>false'));
+assert(product.includes('if(optional.current)'));
+assert(!readFileSync('komorebi3d/mock.html','utf8').includes('mountBuilderToggle'));
+console.log('Product-only Builder toggle wiring PASS');

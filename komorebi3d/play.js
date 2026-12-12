@@ -32,7 +32,7 @@ let cameraSensitivity=.0055;
 if(new URLSearchParams(location.search).get('controllerResearch')==='1'&&window.parent!==window){
  try{
   if(window.parent.location.origin===location.origin&&window.parent.location.pathname.startsWith('/chappy-devkit/controller-research/')){
-   const ranges={threshold:[0,400],decay:[.5,10],stopSpeed:[5,100],maxSpeed:[300,3000],windowMs:[20,200],idleMs:[20,200],cameraSensitivity:[.001,.015]};
+   const ranges={threshold:[0,400],decay:[.12,10],stopSpeed:[1,100],maxSpeed:[50,3000],windowMs:[20,380],idleMs:[20,380],cameraSensitivity:[.001,.015]};
    const get=()=>Object.fromEntries(Object.keys(ranges).map(k=>[k,k==='cameraSensitivity'?cameraSensitivity:engineInputAdapter.inertia[k]]));
    Object.defineProperty(window,'komorebiControllerResearch',{value:Object.freeze({
     get,

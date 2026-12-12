@@ -1,4 +1,5 @@
-import {TouchStick} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/controller/input/TouchStick.js';
+import {TouchStick} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@bc41e8a06e061bb734453989df5c85c96525a3ad/engine/controller/input/TouchStick.js';
+import {SwipeInertia} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@bc41e8a06e061bb734453989df5c85c96525a3ad/engine/controller/input/SwipeInertia.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Invisible floating movement (Engine TouchStick) and right-side swipe delta.
 // Keep the existing Engine InputManager contract and multi-pointer capture.
@@ -12,12 +13,15 @@ export class InvisibleTouchAdapter {
   this.cameraPad=cameraPad;this.active=true;
   this.cameraPointers=new Map();this.pinchDistance=0;this.zoomFactor=1;
   this.dragX=0;this.dragY=0;
+  this.inertia=new SwipeInertia();
   this.listeners=[
    ['pointerdown',e=>{
     if(!this.active||this.cameraPointers.has(e.pointerId)||this.cameraPointers.size>=2)return;
     e.preventDefault();
     this.cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(this.cameraPointers.size===1){this.inertia.begin(e.clientX,e.clientY,e.timeStamp);}
     if(this.cameraPointers.size===2){
+     this.inertia.clear();
      this.dragX=0;this.dragY=0;
      this.pinchDistance=this.measurePinch();
     }
@@ -29,6 +33,7 @@ export class InvisibleTouchAdapter {
     e.preventDefault();
     if(this.cameraPointers.size===1){
      this.dragX+=e.clientX-prev.x;this.dragY+=e.clientY-prev.y;
+     this.inertia.move(e.clientX,e.clientY,e.timeStamp);
     }
     this.cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(this.cameraPointers.size===2){
@@ -53,17 +58,21 @@ export class InvisibleTouchAdapter {
  }
  endCameraPointer(e){
   if(!this.cameraPointers.has(e.pointerId))return;
+  const single=this.cameraPointers.size===1;
   this.cameraPointers.delete(e.pointerId);
-  // Do not replay leftover swipe movement when returning to one finger.
-  this.dragX=0;this.dragY=0;this.pinchDistance=0;
+  if(single&&e.type==='pointerup'){this.inertia.release(e.timeStamp);}
+  else{this.inertia.clear();this.dragX=0;this.dragY=0;}
+  // A pinch transition never seeds momentum for the remaining finger.
+  this.pinchDistance=0;
   try{if(this.cameraPad.hasPointerCapture?.(e.pointerId))this.cameraPad.releasePointerCapture(e.pointerId)}catch(_){}
  }
  poll(){
   const move=this.movement.poll();
   return {moveX:move.x,moveY:move.y,cameraX:0,cameraY:0,reset:false};
  }
- takeCameraDrag(){
-  const drag={x:this.dragX,y:this.dragY};
+ takeCameraDrag(now=performance.now()){
+  const coast=this.inertia.take(now);
+  const drag={x:this.dragX+coast.x,y:this.dragY+coast.y};
   this.dragX=0;this.dragY=0;return drag;
  }
  resetZoom(){this.zoomFactor=1;}
@@ -71,6 +80,7 @@ export class InvisibleTouchAdapter {
   this.movement.clear();
   const ids=[...this.cameraPointers.keys()];
   this.cameraPointers.clear();
+  this.inertia.clear();
   this.dragX=0;this.dragY=0;this.pinchDistance=0;
   for(const id of ids){
    try{if(this.cameraPad.hasPointerCapture?.(id))this.cameraPad.releasePointerCapture(id)}catch(_){}

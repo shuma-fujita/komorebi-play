@@ -74,7 +74,7 @@ assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
-assert(product.includes('editor-plugin.js?v=logo-diagnostics-v1'));
+assert(product.includes('editor-plugin.js?v=saved-overlay-v1'));
 console.log('Both comparison views preload shared World logo resources PASS');
 
 const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));
@@ -83,3 +83,11 @@ logoDiag.record({event:'preview-logos',map:{applied:['registry:example:horizonta
 assert(logoReports.at(-1).includes('画像失敗 A: なし / B: registry:example:horizontal'));
 logoDiag.record({event:'down'});assert(logoReports.at(-1).includes('プレビューA way/1'));
 logoDiag.reset();assert(!logoReports.at(-1).includes('【ロゴ診断】'));
+
+assert(product.includes('applyElementChange,getElementState:'));
+assert(product.includes('slot.pendingChanges.set(request.type'));
+const changeStart=product.indexOf('function applySlotChange('),changeEnd=product.indexOf('const pluginUrl=',changeStart);
+const makeChange=new Function('slots',product.slice(changeStart,changeEnd)+'\nreturn applyElementChange;');
+let calls=0;const slot={source:'new',tileId:'0_0',pendingChanges:new Map(),view:{ready:true,getElementState:()=>({ready:true,tags:{}}),updateElement:r=>{calls++;assert.equal(r.tags.name,'新');return {applied:true};}}};
+const req={source:'new',tileId:'0_0',type:'way',id:'1',resolve:()=>({tags:{name:'新'},version:3})};
+const change=makeChange({A:{...slot,source:'old'},B:slot});assert.equal(change(req).applied,true);assert.equal(calls,1);slot.view.ready=false;assert.equal(change(req).applied,false);assert.equal(slot.pendingChanges.size,1);

@@ -9,15 +9,15 @@ export function createOptionalConnection({load,mount,onState=()=>{},onError=()=>
   if(loading)return loading;
   if(active)return Promise.resolve(true);
   // Defer entry until loading has been assigned, even for synchronous loaders.
-  let phase='import';
+  let phase='import-start';
   loading=Promise.resolve().then(()=>{onPhase('import-start');return load();}).then(module=>{
-   onPhase('import-ok');phase='mount';
+   onPhase('import-ok');phase='mount-start';
    if(closed)return false;
    onPhase('mount-start');
    const connection=mount(module);
    if(!connection||typeof connection.dispose!=='function')throw Error('Invalid optional connection');
    active=connection;onPhase('mount-ok');return true;
-  }).catch(error=>{onPhase(phase+'-failed');onError(error,phase);return false;}).finally(()=>{loading=null;publish();});
+  }).catch(error=>{const step=phase.split('-')[0];onPhase(step+'-failed');onError(error,step);return false;}).finally(()=>{loading=null;publish();});
   publish();return loading;
  }
  function disable(){

@@ -22,7 +22,7 @@ import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-only-v1';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {createOptionalConnection} from './optional-connection.js?v=connection-log-v1';
+import {createOptionalConnection} from './optional-connection.js?v=connection-log-v2';
 import {mountBuilderToggle} from './builder-toggle.js?v=diagnostic-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=connection-log-v1';
 window.__komorebiModuleStarted=true;

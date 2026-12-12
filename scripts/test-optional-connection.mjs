@@ -41,3 +41,9 @@ const count=logs.length;diag.record({event:'draw',side:'B',stats:{shown:1,inView
 for(let i=0;i<20;i++)diag.record({event:'down',zone:'camera'});assert.equal(logs.at(-1).split('down camera').length-1,8);assert(logs.at(-1).includes('建物 42'));
 assert(button.innerHTML.includes('<path'));assert(!button.innerHTML.includes('undefined'));
 console.log('Bounded connection diagnostics and hammer SVG PASS');
+
+assert(product.includes('pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)'));
+const bridge=product.slice(product.indexOf('getViewport(side){'),product.indexOf('// First integration stage'));
+assert(!bridge.includes('getMapFeatures')&&!bridge.includes('getLabels')&&!bridge.includes('slot.snapshot'));
+assert(bridge.includes('if(!state)return null')&&bridge.includes('ready:true,complete:state.ready'));
+console.log('Play on-demand building bridge PASS');

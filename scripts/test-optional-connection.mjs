@@ -72,3 +72,7 @@ console.log('Optional editor isolated scene and game restoration wiring PASS');
 
 assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
+
+assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
+assert(product.includes('editor-plugin.js?v=shared-logo-world-v1'));
+console.log('Both comparison views preload shared World logo resources PASS');

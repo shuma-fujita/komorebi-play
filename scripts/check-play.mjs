@@ -5,12 +5,14 @@ import {spawnSync} from 'node:child_process';
 const engine='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/';
 const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@76bb08e9b911f76fd762164cd33e88fe9fd16b6e/';
 const loader=resolve('scripts/local-deps.mjs');
+const imports=code=>[...code.matchAll(/(?<![\w$.'"-])(?:from\s+|import\s*(?:\(\s*)?)['"]([^'"\r\n]+)['"]/g)].map(m=>m[1]);
+assert.deepEqual(imports("self.postMessage({stage:'module-import'});\nawait import('https://example.test/worker.js');\nimport {x} from './x.js';"),['https://example.test/worker.js','./x.js']);
 for(const f of readdirSync('komorebi3d').filter(x=>x.endsWith('.js'))){
  const path=join('komorebi3d',f),code=readFileSync(path,'utf8');
  const check=spawnSync(process.execPath,['--input-type=module','--check'],{input:code,encoding:'utf8'});
  assert.equal(check.status,0,path+' '+check.stderr);
- for(const m of code.matchAll(/(?:from\s*|import\s*)['"]([^'"]+)['"]/g)){
-  const spec=m[1].split('?')[0];
+ for(const dependency of imports(code)){
+  const spec=dependency.split('?')[0];
   const dest=spec.startsWith(engine)?join('.engine-ci',spec.slice(engine.length)):spec.startsWith(world)?join('.world-ci',spec.slice(world.length)):spec.startsWith('.')?resolve(dirname(path),spec):null;
   assert(dest&&existsSync(dest),path+' missing or unpinned import '+spec);
  }

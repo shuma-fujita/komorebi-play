@@ -1,7 +1,7 @@
-import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/world/collision/GroundBounds.js';
-import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/world/collision/CollisionWorld2D.js';
-import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/world/core/CharacterMotionCore2D.js';
-import {FOREST_TREE_POSITIONS} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/objects/forest/layout.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@341f350ca85f7cf095bdd1c725d99e82c58b5ec0/engine/world/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@341f350ca85f7cf095bdd1c725d99e82c58b5ec0/engine/world/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@341f350ca85f7cf095bdd1c725d99e82c58b5ec0/engine/world/core/CharacterMotionCore2D.js';
+import {FOREST_TREE_POSITIONS} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c638a550a70f2e933ee29ba8324ddbc6a87d24c4/komorebi3d/objects/forest/layout.js';
 import {OutdoorNpcManager} from './outdoor-npc.js';
 export const BUILDING_HEIGHT_SCALE=.90,HOUSE_UPPER_FLOOR_Y=3.35*BUILDING_HEIGHT_SCALE,CAFE_X=-25,CAFE_Z=-20;
 const cafeRect=(id,x,z,width,depth)=>({id:'cafe-'+id,type:'rect',centerX:CAFE_X+x,centerZ:CAFE_Z+z,width,depth,enabled:true});

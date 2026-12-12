@@ -16,13 +16,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shuma-fujita/komorebi-engine
-          ref: 973b8d8351a3ff8e5c430fcbdc148461e1118e31
+          ref: 341f350ca85f7cf095bdd1c725d99e82c58b5ec0
           path: .engine-ci
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: shuma-fujita/komorebi-world
-          ref: d4d9201b2f6293a7ffb9771685830ce27245dfbd
+          ref: c638a550a70f2e933ee29ba8324ddbc6a87d24c4
           path: .world-ci
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -30,6 +30,12 @@ jobs:
           repository: shuma-fujita/komorebi-engine
           ref: 396cc0a8b9ed0c19948e972df481989b8d17b975
           path: .engine-legacy-ci
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: shuma-fujita/komorebi-engine
+          ref: 973b8d8351a3ff8e5c430fcbdc148461e1118e31
+          path: .engine-physical-ci
           persist-credentials: false
       - run: node scripts/check-play.mjs
   deploy:

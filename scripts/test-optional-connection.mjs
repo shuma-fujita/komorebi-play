@@ -74,5 +74,12 @@ assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
-assert(product.includes('editor-plugin.js?v=shared-logo-world-v1'));
+assert(product.includes('editor-plugin.js?v=logo-diagnostics-v1'));
 console.log('Both comparison views preload shared World logo resources PASS');
+
+const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));
+const sampleLogo={key:'way/1',candidates:['registry:example:horizontal'],applied:[],faces:[],tenants:[{id:2,name:'店舗',level:'0'}]};
+logoDiag.record({event:'preview-logos',map:{applied:['registry:example:horizontal'],pending:[],faces:['registry:example:horizontal']},before:sampleLogo,after:sampleLogo,resources:{A:[],B:['registry:example:horizontal']}});
+assert(logoReports.at(-1).includes('画像失敗 A: なし / B: registry:example:horizontal'));
+logoDiag.record({event:'down'});assert(logoReports.at(-1).includes('プレビューA way/1'));
+logoDiag.reset();assert(!logoReports.at(-1).includes('【ロゴ診断】'));

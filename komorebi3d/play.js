@@ -23,7 +23,8 @@ import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 import {createOptionalConnection} from './optional-connection.js';
-import {mountBuilderToggle} from './builder-toggle.js?v=product-toggle-v1';
+import {mountBuilderToggle} from './builder-toggle.js?v=diagnostic-v1';
+import {createConnectionDiagnostics} from './connection-diagnostics.js?v=diagnostic-v1';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -154,7 +155,8 @@ const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRat
 const visible=s=>renderMode==='compare'||renderMode===s;
 // The game owns the optional connection, not the editor implementation.
 // Pages is required for Builder's generated public OAuth configuration.
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=host-v1';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=diagnostic-v1';
+const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl),
  mount:module=>module.mount({
@@ -168,9 +170,9 @@ const optional=createOptionalConnection({
   },
   // First integration stage: show live tags. Do not expose writes or open
   // a partial edit session until preview and persistence are connected.
-  allowEditing:()=>false,preloadLogo:()=>false
+  allowEditing:()=>false,preloadLogo:()=>false,onDiagnostic:event=>diagnostics.record(event)
  }),
- onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',state.busy?'Builder接続中…':state.enabled?'Builder接続済み（タグ表示）':'Builder未接続');},
+ onState:state=>{if(state.busy||!state.enabled)diagnostics.reset();toggle.setState(state);publishRuntimeStatus('label-status',state.busy?'Builder接続中…':state.enabled?'Builder接続済み（タグ表示）':'Builder未接続');},
  onError:error=>publishRuntimeStatus('label-status','Builder接続失敗: '+error.message)
 });
 const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{void optional.toggle();}});
@@ -224,6 +226,8 @@ function setMiniMapVisible(value){
 }
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
 const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','建物ラベルはBuilder専用');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
+const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';
+document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{initial:universeSettings,onChange:settings=>{environment.setUniverseSettings(settings);saveUniverseSettings(settings);}}}),onChange:minutes=>environment.setMinutes(minutes)});

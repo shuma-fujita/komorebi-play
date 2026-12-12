@@ -32,3 +32,12 @@ assert(product.includes('allowEditing:()=>false'));
 assert(product.includes('if(optional.current)'));
 assert(!readFileSync('komorebi3d/mock.html','utf8').includes('mountBuilderToggle'));
 console.log('Product-only Builder toggle wiring PASS');
+
+import {createConnectionDiagnostics} from '../komorebi3d/connection-diagnostics.js';
+const logs=[];const diag=createConnectionDiagnostics(s=>logs.push(s));
+diag.reset();diag.record({event:'viewport',side:'B',ready:true,source:'new',tileId:'0_0',buildings:42,labels:19});
+diag.record({event:'draw',side:'B',stats:{shown:1,inView:1,inRange:1},hidden:false});
+const count=logs.length;diag.record({event:'draw',side:'B',stats:{shown:1,inView:1,inRange:1},hidden:false});assert.equal(logs.length,count);
+for(let i=0;i<20;i++)diag.record({event:'down',zone:'camera'});assert.equal(logs.at(-1).split('down camera').length-1,8);assert(logs.at(-1).includes('建物 42'));
+assert(button.innerHTML.includes('<path'));assert(!button.innerHTML.includes('undefined'));
+console.log('Bounded connection diagnostics and hammer SVG PASS');

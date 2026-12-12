@@ -1,4 +1,4 @@
-import {engineIcon} from './engine-icons.js';
+import {engineIcon} from './engine-icons.js?v=hammer-v1';
 // Game-only control for the optional Builder connection.
 export function mountBuilderToggle(surface,{onToggle}){
  const button=surface.ownerDocument.createElement('button');

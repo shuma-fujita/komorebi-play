@@ -27,6 +27,32 @@ window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
 const engineInputAdapter=new InvisibleTouchAdapter(view.movePad,view.cameraPad),inputManager=new InputManager(engineInputAdapter);
+let cameraSensitivity=.0055;
+// Explicit, session-only tuning access for the same-origin research iframe.
+if(new URLSearchParams(location.search).get('controllerResearch')==='1'&&window.parent!==window){
+ try{
+  if(window.parent.location.origin===location.origin&&window.parent.location.pathname.startsWith('/chappy-devkit/controller-research/')){
+   const ranges={threshold:[0,400],decay:[.5,10],stopSpeed:[5,100],maxSpeed:[300,3000],windowMs:[20,200],idleMs:[20,200],cameraSensitivity:[.001,.015]};
+   const get=()=>Object.fromEntries(Object.keys(ranges).map(k=>[k,k==='cameraSensitivity'?cameraSensitivity:engineInputAdapter.inertia[k]]));
+   Object.defineProperty(window,'komorebiControllerResearch',{value:Object.freeze({
+    get,
+    set(values){
+     const next=get();
+     for(const k of Object.keys(ranges)){
+      if(!Object.hasOwn(values,k))continue;
+      const v=values[k],[min,max]=ranges[k];
+      if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw new RangeError(k);
+      next[k]=v;
+     }
+     engineInputAdapter.clear();
+     for(const k of Object.keys(ranges))if(k==='cameraSensitivity')cameraSensitivity=next[k];else engineInputAdapter.inertia[k]=next[k];
+     return get();
+    }
+   })});
+  }
+ }catch(error){console.warn('Controller research unavailable',error);}
+}
+
 mountGameScrollGuard(view);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const environment=createWorldEnvironment(),actors=createActorGeometry(createMeshGeometry);
@@ -64,7 +90,7 @@ function update(dt,commands){
  const before=core.getState(),wasStair=activeWorld==='forest'&&onStairs(before.x,before.z);
  // Camera movement is derived from pixel deltas, not how long the finger is held.
  const drag=engineInputAdapter?.takeCameraDrag()??{x:0,y:0};
- cameraRig.state.applyInput(drag.x,drag.y,.0055);
+ cameraRig.state.applyInput(drag.x,drag.y,cameraSensitivity);
  // Left-stick displacement defines speed; heading is relative to the free camera.
  const stickX=commands.moveX,stickY=commands.moveY,{yaw,pitch}=cameraRig.snapshot();
  // The control vector follows camera pitch; map motion owns spatial movement.

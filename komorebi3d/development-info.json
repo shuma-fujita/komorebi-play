@@ -1,6 +1,6 @@
 {
-  "engine": "79165bd2fc1ed61ec0eeaf8990e45a5f5ded4797",
+  "engine": "341f350ca85f7cf095bdd1c725d99e82c58b5ec0",
   "forest": "地面の裏面を非表示",
   "matsudo": "陸地と道路・駐車場の裏面を非表示（水面は維持）",
-  "common": "HDR互換描画A/B接続・合成切替回数診断"
+  "common": "HDR観測者モデルの任意実機検証接続（hdr=1）、露出・エラー診断"
 }

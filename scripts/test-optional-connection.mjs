@@ -101,5 +101,19 @@ assert(product.includes("params.has('state')&&(params.has('code')||params.has('e
 console.log('Play OAuth resume state validation PASS');
 
 assert(!/oauth|pluginUrl|Builder表示失敗|builder-diagnostic|pickBuilding|pendingChanges/.test(gameSource));
-assert(gameSource.includes('if(extension)void extension.start(restored);else setWorld(restored.worldId,{restored});'));
+assert(!product.includes('host.startGame('));assert(!product.includes('host.restoreGameState('));assert(gameSource.includes('preparation=extension?.prepareStartup()??null'));assert(gameSource.includes('}else startGame();'));
 console.log('Standalone game and Builder adapter separation PASS');
+
+// Exercise the real startup preparation function with injected callback data.
+const prepareSource=product.slice(product.indexOf('function prepareStartup('),product.indexOf('function setPreviewMode('));
+function makePreparation(search,resume,enabled=true){
+ let loads=0,disables=0;const optional={enable:async()=>{loads++;return enabled;},disable:()=>{disables++;}};
+ const factory=new Function('location','optional','validLoginResume','diagnostics','publishRuntimeStatus','initial', 'let restoringLogin=false,loginResume=initial;'+prepareSource+';return prepareStartup;');
+ return {prepare:factory({search},optional,validateResume,{phase(){}},()=>{},resume),counts:()=>({loads,disables})};
+}
+const normal=makePreparation('',null);assert.equal(normal.prepare(),null);assert.deepEqual(normal.counts(),{loads:0,disables:0});
+const callback=makePreparation('?state=abc&code=xyz',resumeFixture);assert.deepEqual(await callback.prepare(),resumeFixture.game);assert.deepEqual(callback.counts(),{loads:1,disables:0});
+const invalid=makePreparation('?state=abc&code=xyz',null);assert.equal(await invalid.prepare(),null);assert.deepEqual(invalid.counts(),{loads:1,disables:1});
+const offline=makePreparation('?state=abc&code=xyz',resumeFixture,false);assert.equal(await offline.prepare(),null);assert.deepEqual(offline.counts(),{loads:1,disables:1});
+assert(product.includes('if(restoringLogin)loginResume=module.oauthLoginResume??null'));
+console.log('Play-owned startup, synchronous normal path and callback fallback PASS');

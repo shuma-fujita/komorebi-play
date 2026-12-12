@@ -22,7 +22,7 @@ import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-only-v1';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=host-boundary-v1';
+import {mountBuilderConnection} from './builder-connection.js?v=play-owned-startup-v1';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -254,7 +254,19 @@ function frame(t){
 document.addEventListener('visibilitychange',()=>{if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
 window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&!sceneProvider&&!suspended)inputManager.resume();});
 const restored=restorePlaySettings(defaults);
-// Removing this single attachment leaves an ordinary standalone game.
-extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,restoreGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();},startGame:settings=>setWorld(settings.worldId,{restored:settings})});
-if(extension)void extension.start(restored);else setWorld(restored.worldId,{restored});
-requestAnimationFrame(frame);
+// Optional attachment supplies startup information, never starts the game.
+try{
+ extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
+}catch(error){console.warn('Optional connection unavailable',error);}
+function startGame(resume=null){
+ if(resume){suspended=true;syncInput();restoreGameState(resume,restored);}
+ else{suspended=false;setWorld(restored.worldId,{restored});syncInput();}
+ requestAnimationFrame(frame);
+}
+let preparation=null;
+try{preparation=extension?.prepareStartup()??null;}catch(error){console.warn('Optional startup preparation failed',error);}
+if(preparation){
+ suspended=true;syncInput();
+ void Promise.resolve(preparation).then(startGame,error=>{console.warn('Optional startup preparation failed',error);startGame();});
+}else startGame();
+

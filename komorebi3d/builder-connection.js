@@ -35,7 +35,7 @@ function validLoginResume(value){
  return g?.world==='play'&&['matsudo','free'].includes(g.worldId)&&['A','B'].includes(g.screen)&&['A','B','compare'].includes(g.renderMode)&&['old','new'].includes(g.source)&&g.tile===(g.worldId==='free'?'-6_-4':'0_0')&&e?.mapSource===g.source&&e?.screen===g.screen&&[g.x,g.z,g.altitude,g.yaw,g.pitch,g.zoom].every(Number.isFinite)&&g.zoom>0&&['A','B'].every(side=>['old','new'].includes(g.screens?.[side]?.map)&&['A','B'].includes(g.screens?.[side]?.engine))&&(g.worldId==='free'?g.source==='old':g.screens[g.screen].map===g.source);
 }
 function restoreLoginFrame(){
- if(!loginResume||!optional.current)return;
+ if(!restoringLogin||!loginResume||!optional.current)return;
  const {game:g,editor}=loginResume,slot=slots[g.screen];
  if(!slot?.view.ready||!slot.view.getMapViewState())return;
  loginResume=null;
@@ -44,26 +44,27 @@ function restoreLoginFrame(){
  }catch(error){diagnostics.phase('oauth-restore-failed',error.message);publishRuntimeStatus('label-status',error.message);host.setMode(g.renderMode);}
  finally{restoringLogin=false;host.setSuspended(false);}
 }
-async function startup(restored){
+function prepareStartup(){
  const params=new URLSearchParams(location.search);
- // Only a real callback with state and a result can request optional loading.
- if(params.has('state')&&(params.has('code')||params.has('error'))){
-  restoringLogin=true;host.setSuspended(true);
-  if(await optional.enable()&&validLoginResume(loginResume)){
-   const g=loginResume.game;
-   host.restoreGameState(g,restored);
-   diagnostics.phase('oauth-restore-wait');return;
-  }
-  loginResume=null;restoringLogin=false;optional.disable();host.setSuspended(false);
- }
- host.startGame(restored);
+ if(!(params.has('state')&&(params.has('code')||params.has('error'))))return null;
+ // Only an authentication callback needs asynchronous startup preparation.
+ restoringLogin=true;
+ return (async()=>{
+  try{
+   if(await optional.enable()&&validLoginResume(loginResume)){
+    diagnostics.phase('oauth-restore-wait');
+    return loginResume.game;
+   }
+  }catch(error){publishRuntimeStatus('label-status','認証復帰失敗: '+error.message);}
+  loginResume=null;restoringLogin=false;optional.disable();return null;
+ })();
 }
 function setPreviewMode(open){
   toggle.setVisible(!open);
   host.setSceneProvider(open?(side,width,height)=>optional.current?.getScene(side,width,height):null);
  }
 const optional=createOptionalConnection({
- load:()=>import(pluginUrl).then(module=>{loginResume=module.oauthLoginResume??null;return module;}),
+ load:()=>import(pluginUrl).then(module=>{if(restoringLogin)loginResume=module.oauthLoginResume??null;return module;}),
  mount:module=>module.mount({
   surface:view.surface,view,createMeshGeometry,isVisible:side=>host.isMapWorld()&&visible(side),
   getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
@@ -85,9 +86,9 @@ publishRuntimeStatus('label-status','建物ラベル：Builder専用');
 const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
 
 return {
- async start(restored){try{await startup(restored);}catch(error){restoringLogin=false;loginResume=null;host.setSuspended(false);publishRuntimeStatus('label-status','認証復帰失敗: '+error.message);host.startGame(restored);}},
+ prepareStartup,
  frame(){if(!optional.current)return;try{optional.current.frame();restoreLoginFrame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}},
  mapLoaded(slot){const requests=pending.get(slot);if(!requests)return;pending.delete(slot);for(const request of requests.values())try{applySlotChange(slot,request);}catch(error){console.warn('Deferred element update failed',error);}},
- dispose(){if(!optional.dispose())return false;toggle.dispose();return true;}
+ dispose(){if(!optional.dispose())return false;toggle.dispose();diagnosticOutput.remove();return true;}
 };
 }

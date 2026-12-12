@@ -74,7 +74,7 @@ assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
-assert(product.includes('editor-plugin.js?v=storage-preview-sync-v1'));
+assert(product.includes('editor-plugin.js?v=oauth-resume-v1'));
 console.log('Both comparison views preload shared World logo resources PASS');
 
 const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));
@@ -91,3 +91,10 @@ const makeChange=new Function('slots',product.slice(changeStart,changeEnd)+'\nre
 let calls=0;const slot={source:'new',tileId:'0_0',pendingChanges:new Map(),view:{ready:true,getElementState:()=>({ready:true,tags:{}}),updateElement:r=>{calls++;assert.equal(r.tags.name,'新');return {applied:true};}}};
 const req={source:'new',tileId:'0_0',type:'way',id:'1',resolve:()=>({tags:{name:'新'},version:3})};
 const change=makeChange({A:{...slot,source:'old'},B:slot});assert.equal(change(req).applied,true);assert.equal(calls,1);slot.view.ready=false;assert.equal(change(req).applied,false);assert.equal(slot.pendingChanges.size,1);
+
+const resumeStart=product.indexOf('function validLoginResume('),resumeEnd=product.indexOf('function restoreLoginFrame(',resumeStart);
+const validateResume=new Function(product.slice(resumeStart,resumeEnd)+'\nreturn validLoginResume;')();
+const resumeFixture={game:{world:'play',worldId:'matsudo',screen:'B',source:'new',tile:'0_0',renderMode:'B',screens:{A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}},x:1,z:2,altitude:20,yaw:0,pitch:0,zoom:1},editor:{screen:'B',mapSource:'new'}};
+assert(validateResume(resumeFixture));assert(!validateResume({...resumeFixture,game:{...resumeFixture.game,world:'builder'}}));assert(!validateResume({...resumeFixture,editor:{screen:'A',mapSource:'old'}}));assert(!validateResume({...resumeFixture,game:{...resumeFixture.game,zoom:0}}));
+assert(product.includes("params.has('state')&&(params.has('code')||params.has('error'))"));
+console.log('Play OAuth resume state validation PASS');

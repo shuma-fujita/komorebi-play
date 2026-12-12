@@ -129,7 +129,7 @@ function applyFreeOpening(){
  cameraRig.state.yaw=freeOpeningView.yaw;cameraRig.state.pitch=freeOpeningView.pitch;cameraRig.targetY=flightAltitude+1.65;
 }
 function setUenoOpeningView(map){
- if(activeWorld!=='free'||freeOpeningView)return;
+ if(activeWorld!=='free'||freeOpeningView||restoringLogin)return;
  const building=map.elements.find(e=>e.type==='way'&&String(e.id)==='175223851'&&e.geometry?.length);
  if(!building)return;
  const coordinates=createMapCoordinates(map.tile);
@@ -174,16 +174,51 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=storage-preview-sync-v1';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=oauth-resume-v1';
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
-let connectionError='',previewModeBefore=null;
+let connectionError='',previewModeBefore=null,loginResume=null,restoringLogin=false;
+function captureGameState(side){
+ if(!['A','B'].includes(side)||!slots[side]||activeWorld==='forest')return null;
+ const camera=cameraRig.snapshot();
+ return {world:'play',worldId:activeWorld,screen:side,source:slots[side].source,tile:slots[side].tileId,renderMode:previewModeBefore??renderMode,screens:structuredClone(screenConfigs),mapVisible,x:game.x,z:game.z,altitude:flightAltitude,yaw:camera.yaw,pitch:camera.pitch,zoom:engineInputAdapter.zoomFactor};
+}
+function validLoginResume(value){
+ const g=value?.game,e=value?.editor;
+ return g?.world==='play'&&['matsudo','free'].includes(g.worldId)&&['A','B'].includes(g.screen)&&['A','B','compare'].includes(g.renderMode)&&['old','new'].includes(g.source)&&g.tile===(g.worldId==='free'?'-6_-4':'0_0')&&e?.mapSource===g.source&&e?.screen===g.screen&&[g.x,g.z,g.altitude,g.yaw,g.pitch,g.zoom].every(Number.isFinite)&&g.zoom>0&&['A','B'].every(side=>['old','new'].includes(g.screens?.[side]?.map)&&['A','B'].includes(g.screens?.[side]?.engine))&&(g.worldId==='free'?g.source==='old':g.screens[g.screen].map===g.source);
+}
+function restoreLoginFrame(){
+ if(!loginResume||!optional.current)return;
+ const {game:g,editor}=loginResume,slot=slots[g.screen];
+ if(!slot?.view.ready||!slot.view.getMapViewState())return;
+ const saved=loginResume;loginResume=null;
+ try{if(slot.source!==g.source||slot.tileId!==g.tile||!optional.current.restore(g.screen,editor,g.gesture))throw Error('編集対象の復元に失敗しました');
+  previewModeBefore=g.renderMode;diagnostics.phase('oauth-restore-ok');
+ }catch(error){diagnostics.phase('oauth-restore-failed',error.message);publishRuntimeStatus('label-status',error.message);renderMode=g.renderMode;sync();}
+ finally{restoringLogin=false;if(previewModeBefore===null&&!document.hidden)inputManager.resume();}
+}
+async function startup(restored){
+ const params=new URLSearchParams(location.search);
+ // Only a real callback with state and a result can request optional loading.
+ if(params.has('state')&&(params.has('code')||params.has('error'))){
+  restoringLogin=true;inputManager.pause();
+  if(await optional.enable()&&validLoginResume(loginResume)){
+   const g=loginResume.game;
+   setWorld(g.worldId,{restored:{...restored,renderMode:g.screen,screens:g.screens,mapVisible:g.mapVisible}});
+   core.teleport(clamp(g.x,-1000,1000),clamp(g.z,-1000,1000));flightAltitude=clamp(g.altitude,0,500);resetMapMotion();
+   cameraRig.state.yaw=g.yaw;cameraRig.state.pitch=clamp(g.pitch,-70*Math.PI/180,80*Math.PI/180);engineInputAdapter.zoomFactor=g.zoom;cameraRig.targetY=flightAltitude+1.65;
+   diagnostics.phase('oauth-restore-wait');return;
+  }
+  loginResume=null;restoringLogin=false;optional.disable();if(!document.hidden)inputManager.resume();
+ }
+ setWorld(restored.worldId,{restored});
+}
 function setPreviewMode(open){
  if(open){if(previewModeBefore!==null)return;previewModeBefore=renderMode;toggle.setVisible(false);inputManager.pause();renderMode='compare';sync();}
  else{if(previewModeBefore===null)return;renderMode=previewModeBefore;previewModeBefore=null;toggle.setVisible(true);for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();sync();if(!document.hidden)inputManager.resume();}
  publishGameState();
 }
 const optional=createOptionalConnection({
- load:()=>import(pluginUrl),
+ load:()=>import(pluginUrl).then(module=>{loginResume=module.oauthLoginResume??null;return module;}),
  mount:module=>module.mount({
   surface:view.surface,view,createMeshGeometry,isVisible:side=>activeWorld!=='forest'&&visible(side),
   getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
@@ -194,7 +229,7 @@ const optional=createOptionalConnection({
   },
   pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
   // The connected module owns editing and produces generic isolated scenes.
-  applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
+  captureGameState,applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
   onEditing:open=>setPreviewMode(open),preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>diagnostics.record(event)
  }),
  onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},
@@ -278,19 +313,19 @@ function frame(t){
    if(scene&&slots[s].view.renderIsolatedScene(scene.camera,scene))frameRates[s].frame(t);else frameRates[s].reset();
   }
  }else{
- if(!document.hidden)update(dt,inputManager.poll());
+ if(!document.hidden&&!restoringLogin)update(dt,inputManager.poll());
  const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
  for(const s of ['A','B'])if(visible(s)&&slots[s]){
   if(slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})}))frameRates[s].frame(t);else frameRates[s].reset();
  }
- if(optional.current){try{optional.current.frame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}}
+ if(optional.current){try{optional.current.frame();restoreLoginFrame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}}
  }
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
  if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
  requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden||previewModeBefore!==null)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
-window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&previewModeBefore===null)inputManager.resume();});
-const restored=restorePlaySettings(defaults);setWorld(restored.worldId,{restored});requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden||previewModeBefore!==null||restoringLogin)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
+window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&previewModeBefore===null&&!restoringLogin)inputManager.resume();});
+const restored=restorePlaySettings(defaults);void startup(restored).catch(error=>{restoringLogin=false;loginResume=null;publishRuntimeStatus('label-status','認証復帰失敗: '+error.message);setWorld(restored.worldId,{restored});if(!document.hidden)inputManager.resume();});requestAnimationFrame(frame);

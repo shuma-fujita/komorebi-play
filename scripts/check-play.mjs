@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {join,dirname,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
-const engine='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@22a02de0ddd6e56babb94343e9a157e3139027d8/';
-const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a36d771366f92420ab935a3eea7f48e12feb8b63/';
+const engine='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/';
+const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@332f612191abb644d7993ec799add2a350c3e833/';
 const loader=resolve('scripts/local-deps.mjs');
 for(const f of readdirSync('komorebi3d').filter(x=>x.endsWith('.js'))){
  const path=join('komorebi3d',f),code=readFileSync(path,'utf8');

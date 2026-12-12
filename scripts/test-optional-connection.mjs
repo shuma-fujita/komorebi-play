@@ -21,7 +21,9 @@ let clicks=0;const ui=mountBuilderToggle(surface,{onToggle:()=>clicks++});
 assert.equal(button.style.color,'#777777');assert.equal(button.attrs.get('aria-pressed'),'false');
 button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 ui.setState({enabled:true});assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-pressed'),'true');
-ui.setState({enabled:true,busy:true});assert(button.disabled);ui.dispose();assert(button.removed);button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
+ui.setState({enabled:false,busy:true});assert(button.disabled);assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-busy'),'true');assert.equal(button.attrs.get('aria-pressed'),'false');assert.equal(button.attrs.get('aria-label'),'Builder接続中');assert.equal((button.innerHTML.match(/<path /g)||[]).length,8);assert(button.innerHTML.includes('rotate(315 16 16)'));assert(button.innerHTML.includes('.8s steps(8) infinite'));button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
+ui.setState({enabled:true,busy:false});assert(!button.disabled);assert.equal(button.style.color,'#D99A35');assert(!button.innerHTML.includes('data-builder-spinner'));assert.equal(button.attrs.get('aria-busy'),'false');
+ui.setState({enabled:false,busy:true});ui.setState({enabled:false,busy:false});assert(!button.disabled);assert.equal(button.style.color,'#777777');assert(!button.innerHTML.includes('data-builder-spinner'));ui.dispose();assert(button.removed);button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 console.log('Optional module lazy loading, guarded detach and approved hammer toggle PASS');
 
 import {readFileSync} from 'node:fs';
@@ -55,3 +57,6 @@ const importPhases=[];const importBroken=createOptionalConnection({load:async()=
 diag.startAttempt();diag.phase('hammer-tap','ON');diag.phase('error','network');diag.reset();assert(logs.at(-1).includes('error : network'));diag.startAttempt();assert(!logs.at(-1).includes('error : network'));
 assert(product.includes("connectionError||"));assert(product.includes("diagnostics.phase('hammer-tap'"));
 console.log('Connection phase logging and retained failures PASS');
+
+assert(readFileSync('komorebi3d/dev.html','utf8').includes('@keyframes builder-spinner-spin'));
+console.log('Eight-spoke spinner, disabled while connecting, success and failure restoration PASS');

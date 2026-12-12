@@ -13,7 +13,7 @@ import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/kom
 import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@4dc1445ef8c1c8c37eeda8f2fb6bded172147c6e/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
-import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-tuning-v3';
+import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=inertia-diagnostics-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
 import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@4dc1445ef8c1c8c37eeda8f2fb6bded172147c6e/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
@@ -33,9 +33,13 @@ if(new URLSearchParams(location.search).get('controllerResearch')==='1'&&window.
  try{
   if(window.parent.location.origin===location.origin&&window.parent.location.pathname.startsWith('/chappy-devkit/controller-research/')){
    const ranges={threshold:[0,400],decay:[.12,10],stopSpeed:[1,100],maxSpeed:[50,3000],windowMs:[20,380],idleMs:[20,380],cameraSensitivity:[.001,.015]};
+   const researchRows=[];let researchSeq=0;
+   engineInputAdapter.researchLog=row=>{researchRows.push({...row,seq:++researchSeq});if(researchRows.length>150)researchRows.shift();};
    const get=()=>Object.fromEntries(Object.keys(ranges).map(k=>[k,k==='cameraSensitivity'?cameraSensitivity:engineInputAdapter.inertia[k]]));
    Object.defineProperty(window,'komorebiControllerResearch',{value:Object.freeze({
     get,
+    diagnostics:()=>structuredClone(researchRows),
+    clearDiagnostics:()=>{researchRows.length=0;},
     set(values){
      const next=get();
      for(const k of Object.keys(ranges)){

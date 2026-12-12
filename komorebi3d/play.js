@@ -1,5 +1,5 @@
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8c185f918516291d6e77967b59301298708c2595/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/graphics/camera/FollowCameraRig.js';
@@ -7,15 +7,15 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@973b8d8351a3ff8e5c430fcbdc148461e1118e31/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8c185f918516291d6e77967b59301298708c2595/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8c185f918516291d6e77967b59301298708c2595/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8c185f918516291d6e77967b59301298708c2595/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8c185f918516291d6e77967b59301298708c2595/komorebi3d/maps/map-motion.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=body-light-a36d771';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8c185f918516291d6e77967b59301298708c2595/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4d9201b2f6293a7ffb9771685830ce27245dfbd/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=body-light-a36d771';
@@ -206,7 +206,7 @@ function sync(){
   const key=[activeWorld,source,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,makePhysicalWorker:()=>new Worker(new URL('./physical-worker-host.js?v=physical-diag-v3',import.meta.url),{type:'module'}),onPhysicalDiagnostics:d=>{if(slots[s]?.view!==instance)return;const r=d.lastRequest;publishRuntimeStatus('physical-status-'+s,`画面 ${s} / Renderer ${config.engine}：${d.mode==='physical'?'物理照明（反映済み）':d.mode==='legacy-fallback'?'旧照明へ復帰':'初回計算待ち'}${d.pending?' / 計算中':''}\n段階：${d.stage}\n計算成功 ${d.calculated}回 / 反映成功 ${d.committed}回${r?'\n反映時刻 '+String(Math.floor(r.minutes/60)).padStart(2,'0')+':'+String(r.minutes%60).padStart(2,'0')+' / 高度 '+r.heightM+'m / 月光 '+r.moonGain+'倍':''}${d.lastError?'\nエラー：'+d.lastError:''}${d.energy?'\n--- 光エネルギー調査 ---\n'+Object.entries(d.energy).map(([k,v])=>k+': '+(Array.isArray(v)?v.map(n=>Number(n).toPrecision(4)).join(', '):Number(v).toPrecision(5))).join('\n'):''}`);},onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
+  const instance=createWorldView({canvas,environment,makePhysicalWorker:()=>new Worker(new URL('./physical-worker-host.js?v=physical-diag-v3b',import.meta.url),{type:'module'}),onPhysicalDiagnostics:d=>{if(slots[s]?.view!==instance)return;const r=d.lastRequest;publishRuntimeStatus('physical-status-'+s,`画面 ${s} / Renderer ${config.engine}：${d.mode==='physical'?'物理照明（反映済み）':d.mode==='legacy-fallback'?'旧照明へ復帰':'初回計算待ち'}${d.pending?' / 計算中':''}\n段階：${d.stage}\n計算成功 ${d.calculated}回 / 反映成功 ${d.committed}回${r?'\n反映時刻 '+String(Math.floor(r.minutes/60)).padStart(2,'0')+':'+String(r.minutes%60).padStart(2,'0')+' / 高度 '+r.heightM+'m / 月光 '+r.moonGain+'倍':''}${d.lastError?'\nエラー：'+d.lastError:''}${d.energy?'\n--- 光エネルギー調査 ---\n'+Object.entries(d.energy).map(([k,v])=>k+': '+(Array.isArray(v)?v.map(n=>Number(n).toPrecision(4)).join(', '):Number(v).toPrecision(5))).join('\n'):''}`);},onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：起動中');
   slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
   instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});

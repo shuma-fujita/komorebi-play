@@ -155,7 +155,7 @@ const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRat
 const visible=s=>renderMode==='compare'||renderMode===s;
 // The game owns the optional connection, not the editor implementation.
 // Pages is required for Builder's generated public OAuth configuration.
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=selection-v1';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=environment-identity-v3';
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='';
 const optional=createOptionalConnection({

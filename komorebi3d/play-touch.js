@@ -14,7 +14,7 @@ export class InvisibleTouchAdapter {
   this.cameraPointers=new Map();this.pinchDistance=0;this.zoomFactor=1;
   this.dragX=0;this.dragY=0;
   // Play camera feel: light flicks coast, fine adjustments still stop immediately.
-  this.inertia=new SwipeInertia({threshold:120,decay:1.15});
+  this.inertia=new SwipeInertia({threshold:80,decay:1.56});
   this.listeners=[
    ['pointerdown',e=>{
     if(!this.active||this.cameraPointers.has(e.pointerId)||this.cameraPointers.size>=2)return;

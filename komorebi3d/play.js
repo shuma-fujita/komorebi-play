@@ -22,9 +22,7 @@ import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-only-v1';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {createOptionalConnection} from './optional-connection.js?v=connection-log-v2';
-import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
-import {createConnectionDiagnostics} from './connection-diagnostics.js?v=logo-diagnostics-v1';
+import {mountBuilderConnection} from './builder-connection.js?v=host-boundary-v1';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -50,7 +48,7 @@ const listeners=new Set(),status={};
 function publishRuntimeStatus(id,value){status[id]=String(value);for(const fn of listeners)fn({type:'status',id,value:status[id]});}
 function publishGameState(){for(const fn of listeners)fn({type:'state'});}
 const defaults={worldId:'forest',renderMode:'B',screens:{A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}},mapVisible:false,npcCount:1,npcRenderLimit:65,npcRenderDistance:70};
-function persistSettings(){if(previewModeBefore===null)savePlaySettings(api.getState());}
+function persistSettings(){if(!sceneProvider)savePlaySettings(api.getState());}
 function releaseEngineInput(){inputManager.clear();}
 let houseLevel=0,characterY=0,cafeInside=false;
 const cameraRig=new FollowCameraRig({yaw:0,pitch:35*Math.PI/180,horizontalDistance:12,targetY:1.65,minPitch:-70*Math.PI/180,maxPitch:80*Math.PI/180,yawSpeed:1.5,pitchSpeed:1.08,followRate:5.1});
@@ -129,7 +127,7 @@ function applyFreeOpening(){
  cameraRig.state.yaw=freeOpeningView.yaw;cameraRig.state.pitch=freeOpeningView.pitch;cameraRig.targetY=flightAltitude+1.65;
 }
 function setUenoOpeningView(map){
- if(activeWorld!=='free'||freeOpeningView||restoringLogin)return;
+ if(activeWorld!=='free'||freeOpeningView||suspended)return;
  const building=map.elements.find(e=>e.type==='way'&&String(e.id)==='175223851'&&e.geometry?.length);
  if(!building)return;
  const coordinates=createMapCoordinates(map.tile);
@@ -142,7 +140,7 @@ function setUenoOpeningView(map){
  applyFreeOpening();
 }
 function resetGameForTest(){
- if(previewModeBefore!==null)return;
+ if(sceneProvider)return;
  core.reset();resetHouse();engineInputAdapter.resetZoom();flightAltitude=activeWorld==='forest'?0:20;
  if(activeWorld!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
  resetMapMotion();
@@ -154,90 +152,21 @@ const registryLogs=[];
 const slots={A:null,B:null};
 const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRateMeter(createFrameRateIndicator(document.getElementById('panel-'+screen.toLowerCase())).setFps)]));
 const visible=s=>renderMode==='compare'||renderMode===s;
-// The game owns the optional connection, not the editor implementation.
-// Pages is required for Builder's generated public OAuth configuration.
-// Dispatch generic object updates only to the matching loaded map.
-function applySlotChange(slot,request){
- const state=slot.view.getElementState(request.type,request.id);
- if(!state)return {applied:false,reason:'対象要素が地図にありません'};
- if(!state.ready)return {applied:false,reason:'地図生成完了後に反映します'};
- const next=request.resolve(state);
- if('applied' in next)return next;
- return slot.view.updateElement({source:request.source,tileId:request.tileId,type:request.type,id:request.id,tags:next.tags,version:next.version});
+// Generic game controls for an optional external scene and game-state restoration.
+let sceneProvider=null,returnMode=null,suspended=false,extension=null;
+function syncInput(){if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();}
+function setMode(mode){renderMode=mode;sync();publishGameState();}
+function setSceneProvider(provider){
+ if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;setMode('compare');}
+ else{if(!sceneProvider)return;sceneProvider=null;const mode=returnMode;returnMode=null;for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();setMode(mode);}
+ syncInput();
 }
-function applyElementChange(request){
- let applied=false,reason='新2kmの再読み込み時に反映します',deferred=false;
- for(const slot of Object.values(slots)){
-  if(!slot||slot.source!==request.source||slot.tileId!==request.tileId)continue;
-  if(!slot.view.ready){slot.pendingChanges.set(request.type+'/'+request.id,request);deferred=true;continue;}
-  const result=applySlotChange(slot,request);if(result.applied)applied=true;else reason=result.reason;
- }
- return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
+function captureGameState(){const camera=cameraRig.snapshot();return {worldId:activeWorld,renderMode:returnMode??renderMode,screens:structuredClone(screenConfigs),mapVisible,x:game.x,z:game.z,altitude:flightAltitude,yaw:camera.yaw,pitch:camera.pitch,zoom:engineInputAdapter.zoomFactor};}
+function restoreGameState(g,restored){
+ setWorld(g.worldId,{restored:{...restored,renderMode:g.screen,screens:g.screens,mapVisible:g.mapVisible}});
+ core.teleport(clamp(g.x,-1000,1000),clamp(g.z,-1000,1000));flightAltitude=clamp(g.altitude,0,500);resetMapMotion();
+ cameraRig.state.yaw=g.yaw;cameraRig.state.pitch=clamp(g.pitch,-70*Math.PI/180,80*Math.PI/180);engineInputAdapter.zoomFactor=g.zoom;cameraRig.targetY=flightAltitude+1.65;
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=on-demand-only-v1';
-const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
-let connectionError='',previewModeBefore=null,loginResume=null,restoringLogin=false;
-function captureGameState(side){
- if(!['A','B'].includes(side)||!slots[side]||activeWorld==='forest')return null;
- const camera=cameraRig.snapshot();
- return {world:'play',worldId:activeWorld,screen:side,source:slots[side].source,tile:slots[side].tileId,renderMode:previewModeBefore??renderMode,screens:structuredClone(screenConfigs),mapVisible,x:game.x,z:game.z,altitude:flightAltitude,yaw:camera.yaw,pitch:camera.pitch,zoom:engineInputAdapter.zoomFactor};
-}
-function validLoginResume(value){
- const g=value?.game,e=value?.editor;
- return g?.world==='play'&&['matsudo','free'].includes(g.worldId)&&['A','B'].includes(g.screen)&&['A','B','compare'].includes(g.renderMode)&&['old','new'].includes(g.source)&&g.tile===(g.worldId==='free'?'-6_-4':'0_0')&&e?.mapSource===g.source&&e?.screen===g.screen&&[g.x,g.z,g.altitude,g.yaw,g.pitch,g.zoom].every(Number.isFinite)&&g.zoom>0&&['A','B'].every(side=>['old','new'].includes(g.screens?.[side]?.map)&&['A','B'].includes(g.screens?.[side]?.engine))&&(g.worldId==='free'?g.source==='old':g.screens[g.screen].map===g.source);
-}
-function restoreLoginFrame(){
- if(!loginResume||!optional.current)return;
- const {game:g,editor}=loginResume,slot=slots[g.screen];
- if(!slot?.view.ready||!slot.view.getMapViewState())return;
- const saved=loginResume;loginResume=null;
- try{if(slot.source!==g.source||slot.tileId!==g.tile||!optional.current.restore(g.screen,editor,g.gesture))throw Error('編集対象の復元に失敗しました');
-  previewModeBefore=g.renderMode;diagnostics.phase('oauth-restore-ok');
- }catch(error){diagnostics.phase('oauth-restore-failed',error.message);publishRuntimeStatus('label-status',error.message);renderMode=g.renderMode;sync();}
- finally{restoringLogin=false;if(previewModeBefore===null&&!document.hidden)inputManager.resume();}
-}
-async function startup(restored){
- const params=new URLSearchParams(location.search);
- // Only a real callback with state and a result can request optional loading.
- if(params.has('state')&&(params.has('code')||params.has('error'))){
-  restoringLogin=true;inputManager.pause();
-  if(await optional.enable()&&validLoginResume(loginResume)){
-   const g=loginResume.game;
-   setWorld(g.worldId,{restored:{...restored,renderMode:g.screen,screens:g.screens,mapVisible:g.mapVisible}});
-   core.teleport(clamp(g.x,-1000,1000),clamp(g.z,-1000,1000));flightAltitude=clamp(g.altitude,0,500);resetMapMotion();
-   cameraRig.state.yaw=g.yaw;cameraRig.state.pitch=clamp(g.pitch,-70*Math.PI/180,80*Math.PI/180);engineInputAdapter.zoomFactor=g.zoom;cameraRig.targetY=flightAltitude+1.65;
-   diagnostics.phase('oauth-restore-wait');return;
-  }
-  loginResume=null;restoringLogin=false;optional.disable();if(!document.hidden)inputManager.resume();
- }
- setWorld(restored.worldId,{restored});
-}
-function setPreviewMode(open){
- if(open){if(previewModeBefore!==null)return;previewModeBefore=renderMode;toggle.setVisible(false);inputManager.pause();renderMode='compare';sync();}
- else{if(previewModeBefore===null)return;renderMode=previewModeBefore;previewModeBefore=null;toggle.setVisible(true);for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();sync();if(!document.hidden)inputManager.resume();}
- publishGameState();
-}
-const optional=createOptionalConnection({
- load:()=>import(pluginUrl).then(module=>{loginResume=module.oauthLoginResume??null;return module;}),
- mount:module=>module.mount({
-  surface:view.surface,view,createMeshGeometry,isVisible:side=>activeWorld!=='forest'&&visible(side),
-  getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
-  getViewport(side){
-   const slot=slots[side],state=slot?.view.getMapViewState();
-   if(!state)return null;
-   return {...state,ready:true,complete:state.ready,identity:slot,canvas:side==='A'?view.canvasA:view.canvasB};
-  },
-  pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
-  // The connected module owns editing and produces generic isolated scenes.
-  captureGameState,applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
-  onEditing:open=>setPreviewMode(open),preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>diagnostics.record(event)
- }),
- onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},
- onPhase:phase=>diagnostics.phase(phase,phase==='import-start'?pluginUrl:''),
- onError:(error,phase)=>{connectionError='Builder接続失敗 ['+phase+']: '+(error?.name||'Error')+': '+(error?.message||String(error));diagnostics.phase('error',connectionError);publishRuntimeStatus('label-status',connectionError);console.error('Builder connection',phase,error);}
-});
-const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
-
 function drop(s){slots[s]?.view.dispose();slots[s]=null;frameRates[s].reset();}
 function sync(){
  view.setRenderMode(renderMode);
@@ -248,12 +177,12 @@ function sync(){
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
   const instance=createWorldView({canvas,environment,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
-  slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0',pendingChanges:new Map()};
-  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){const slot=slots[s];for(const request of slot.pendingChanges.values()){try{applySlotChange(slot,request);}catch(error){console.warn('Deferred element update failed',error);}}slot.pendingChanges.clear();publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
+  slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
+  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
  }
 }
 function setWorld(name,{restored=null}={}){
- if(previewModeBefore!==null)return false;
+ if(sceneProvider)return false;
  if(!['forest','matsudo','free'].includes(name))return false;
  for(const s of ['A','B'])drop(s);
  activeWorld=name;freeOpeningView=null;
@@ -287,9 +216,7 @@ function setMiniMapVisible(value){
  persistSettings();publishGameState();
 }
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
-const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(previewModeBefore!==null)return;if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(previewModeBefore!==null)return;if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','建物ラベルはBuilder専用');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
-const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';
-document.querySelector('.runtime-status').appendChild(diagnosticOutput);
+const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(sceneProvider)return;if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(sceneProvider)return;if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{initial:universeSettings,onChange:settings=>{environment.setUniverseSettings(settings);saveUniverseSettings(settings);}}}),onChange:minutes=>environment.setMinutes(minutes)});
@@ -297,35 +224,37 @@ mountLocalStorageManager(document);
 mountDefaultPanelLayoutEditor(document);
 for(const id of ['logo-cache-diagnostic','async-logo-log-panel','label-debug-toggle'])$(id)?.setAttribute('hidden','');
 publishRuntimeStatus('launch-diagnostic','Play / World / Engine 接続');
-publishRuntimeStatus('label-status','建物ラベル：Builder専用');
 publishRuntimeStatus('input-status','左側で移動・右側スワイプで視点変更');
 const item=(id,geometry,position,yaw=0)=>({id,geometry,position,yaw,opacity:1,visible:true});
 let last=0,lastMap=0,lastPosition=0;
 function frame(t){
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
  try{
- const connection=optional.current;
- if(previewModeBefore!==null){
-  connection?.frame();
+ if(sceneProvider){
+  extension?.frame();
   for(const s of ['A','B'])if(visible(s)&&slots[s]){
    const canvas=s==='A'?view.canvasA:view.canvasB;
-   const scene=connection?.getScene(s,canvas.clientWidth,canvas.clientHeight);
+   const scene=sceneProvider(s,canvas.clientWidth,canvas.clientHeight);
    if(scene&&slots[s].view.renderIsolatedScene(scene.camera,scene))frameRates[s].frame(t);else frameRates[s].reset();
   }
  }else{
- if(!document.hidden&&!restoringLogin)update(dt,inputManager.poll());
+ if(!document.hidden&&!suspended)update(dt,inputManager.poll());
  const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
  for(const s of ['A','B'])if(visible(s)&&slots[s]){
   if(slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})}))frameRates[s].frame(t);else frameRates[s].reset();
  }
- if(optional.current){try{optional.current.frame();restoreLoginFrame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}}
+ extension?.frame();
  }
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
  if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
  requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden||previewModeBefore!==null||restoringLogin)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
-window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&previewModeBefore===null&&!restoringLogin)inputManager.resume();});
-const restored=restorePlaySettings(defaults);void startup(restored).catch(error=>{restoringLogin=false;loginResume=null;publishRuntimeStatus('label-status','認証復帰失敗: '+error.message);setWorld(restored.worldId,{restored});if(!document.hidden)inputManager.resume();});requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
+window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&!sceneProvider&&!suspended)inputManager.resume();});
+const restored=restorePlaySettings(defaults);
+// Removing this single attachment leaves an ordinary standalone game.
+extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,restoreGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();},startGame:settings=>setWorld(settings.worldId,{restored:settings})});
+if(extension)void extension.start(restored);else setWorld(restored.worldId,{restored});
+requestAnimationFrame(frame);

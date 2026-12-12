@@ -29,11 +29,12 @@ ui.setState({enabled:false,busy:true});ui.setState({enabled:false,busy:false});a
 console.log('Optional module lazy loading, guarded detach and approved hammer toggle PASS');
 
 import {readFileSync} from 'node:fs';
-const product=readFileSync('komorebi3d/play.js','utf8');
+const gameSource=readFileSync('komorebi3d/play.js','utf8');
+const product=readFileSync('komorebi3d/builder-connection.js','utf8');
 assert(product.includes('mountBuilderToggle(view.surface'));
 assert(product.includes('load:()=>import(pluginUrl)'));
 assert(product.includes('onEditing:open=>setPreviewMode(open)'));
-assert(product.includes('if(optional.current)'));
+assert(product.includes('if(!optional.current)return;'));
 assert(!readFileSync('komorebi3d/mock.html','utf8').includes('mountBuilderToggle'));
 console.log('Product-only Builder toggle wiring PASS');
 
@@ -63,14 +64,14 @@ console.log('Connection phase logging and retained failures PASS');
 assert(readFileSync('komorebi3d/dev.html','utf8').includes('@keyframes builder-spinner-spin'));
 console.log('Eight-spoke spinner, disabled while connecting, success and failure restoration PASS');
 
-assert(product.includes('connection?.getScene(s,canvas.clientWidth,canvas.clientHeight)'));
-assert(product.includes('slots[s].view.renderIsolatedScene(scene.camera,scene)'));
-assert(product.includes("previewModeBefore=renderMode;toggle.setVisible(false);inputManager.pause();renderMode='compare';sync()"));
-assert(product.includes('renderMode=previewModeBefore;previewModeBefore=null;'));
-assert(product.includes('slot?.view.clearIsolatedScene()'));
+assert(gameSource.includes('sceneProvider(s,canvas.clientWidth,canvas.clientHeight)'));
+assert(gameSource.includes('slots[s].view.renderIsolatedScene(scene.camera,scene)'));
+assert(gameSource.includes("returnMode=renderMode;sceneProvider=provider;setMode('compare')"));
+assert(gameSource.includes('const mode=returnMode;returnMode=null;'));
+assert(gameSource.includes('slot?.view.clearIsolatedScene()'));
 console.log('Optional editor isolated scene and game restoration wiring PASS');
 
-assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
+assert(product.includes('toggle.setVisible(!open)'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
@@ -85,9 +86,9 @@ logoDiag.record({event:'down'});assert(logoReports.at(-1).includes('プレビュ
 logoDiag.reset();assert(!logoReports.at(-1).includes('【ロゴ診断】'));
 
 assert(product.includes('applyElementChange,getElementState:'));
-assert(product.includes('slot.pendingChanges.set(request.type'));
+assert(product.includes('pendingFor(slot).set(request.type'));
 const changeStart=product.indexOf('function applySlotChange('),changeEnd=product.indexOf('const pluginUrl=',changeStart);
-const makeChange=new Function('slots',product.slice(changeStart,changeEnd)+'\nreturn applyElementChange;');
+const makeChange=new Function('slots','const pendingFor=slot=>slot.pendingChanges;'+product.slice(changeStart,changeEnd)+'\nreturn applyElementChange;');
 let calls=0;const slot={source:'new',tileId:'0_0',pendingChanges:new Map(),view:{ready:true,getElementState:()=>({ready:true,tags:{}}),updateElement:r=>{calls++;assert.equal(r.tags.name,'新');return {applied:true};}}};
 const req={source:'new',tileId:'0_0',type:'way',id:'1',resolve:()=>({tags:{name:'新'},version:3})};
 const change=makeChange({A:{...slot,source:'old'},B:slot});assert.equal(change(req).applied,true);assert.equal(calls,1);slot.view.ready=false;assert.equal(change(req).applied,false);assert.equal(slot.pendingChanges.size,1);
@@ -98,3 +99,7 @@ const resumeFixture={game:{world:'play',worldId:'matsudo',screen:'B',source:'new
 assert(validateResume(resumeFixture));assert(!validateResume({...resumeFixture,game:{...resumeFixture.game,world:'builder'}}));assert(!validateResume({...resumeFixture,editor:{screen:'A',mapSource:'old'}}));assert(!validateResume({...resumeFixture,game:{...resumeFixture.game,zoom:0}}));
 assert(product.includes("params.has('state')&&(params.has('code')||params.has('error'))"));
 console.log('Play OAuth resume state validation PASS');
+
+assert(!/oauth|pluginUrl|Builder表示失敗|builder-diagnostic|pickBuilding|pendingChanges/.test(gameSource));
+assert(gameSource.includes('if(extension)void extension.start(restored);else setWorld(restored.worldId,{restored});'));
+console.log('Standalone game and Builder adapter separation PASS');

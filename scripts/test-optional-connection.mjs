@@ -30,7 +30,7 @@ import {readFileSync} from 'node:fs';
 const product=readFileSync('komorebi3d/play.js','utf8');
 assert(product.includes('mountBuilderToggle(view.surface'));
 assert(product.includes('load:()=>import(pluginUrl)'));
-assert(product.includes('allowEditing:()=>false'));
+assert(product.includes('onEditing:open=>setPreviewMode(open)'));
 assert(product.includes('if(optional.current)'));
 assert(!readFileSync('komorebi3d/mock.html','utf8').includes('mountBuilderToggle'));
 console.log('Product-only Builder toggle wiring PASS');
@@ -45,7 +45,7 @@ assert(button.innerHTML.includes('<path'));assert(!button.innerHTML.includes('un
 console.log('Bounded connection diagnostics and hammer SVG PASS');
 
 assert(product.includes('pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)'));
-const bridge=product.slice(product.indexOf('getViewport(side){'),product.indexOf('// First integration stage'));
+const bridge=product.slice(product.indexOf('getViewport(side){'),product.indexOf('// The connected module owns editing'));
 assert(!bridge.includes('getMapFeatures')&&!bridge.includes('getLabels')&&!bridge.includes('slot.snapshot'));
 assert(bridge.includes('if(!state)return null')&&bridge.includes('ready:true,complete:state.ready'));
 console.log('Play on-demand building bridge PASS');
@@ -60,3 +60,10 @@ console.log('Connection phase logging and retained failures PASS');
 
 assert(readFileSync('komorebi3d/dev.html','utf8').includes('@keyframes builder-spinner-spin'));
 console.log('Eight-spoke spinner, disabled while connecting, success and failure restoration PASS');
+
+assert(product.includes('connection?.getScene(s,canvas.clientWidth,canvas.clientHeight)'));
+assert(product.includes('slots[s].view.renderIsolatedScene(scene.camera,scene)'));
+assert(product.includes("previewModeBefore=renderMode;inputManager.pause();renderMode='compare';sync()"));
+assert(product.includes('renderMode=previewModeBefore;previewModeBefore=null;'));
+assert(product.includes('slot?.view.clearIsolatedScene()'));
+console.log('Optional editor isolated scene and game restoration wiring PASS');

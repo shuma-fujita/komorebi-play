@@ -1,5 +1,5 @@
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@bea3399df42b97f09f025e0d87d1a8c8be73d172/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f9fe5ef8a970ab0c2d32815d3ccbb1c6c7bf84d2/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/graphics/camera/FollowCameraRig.js';
@@ -7,15 +7,15 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@601b32dfa9c0b3ed91bbbb9ea61c7062f7df4349/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@bea3399df42b97f09f025e0d87d1a8c8be73d172/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@bea3399df42b97f09f025e0d87d1a8c8be73d172/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@bea3399df42b97f09f025e0d87d1a8c8be73d172/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@bea3399df42b97f09f025e0d87d1a8c8be73d172/komorebi3d/maps/map-motion.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f9fe5ef8a970ab0c2d32815d3ccbb1c6c7bf84d2/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f9fe5ef8a970ab0c2d32815d3ccbb1c6c7bf84d2/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f9fe5ef8a970ab0c2d32815d3ccbb1c6c7bf84d2/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f9fe5ef8a970ab0c2d32815d3ccbb1c6c7bf84d2/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@bea3399df42b97f09f025e0d87d1a8c8be73d172/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f9fe5ef8a970ab0c2d32815d3ccbb1c6c7bf84d2/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-only-v1';
@@ -50,7 +50,7 @@ const listeners=new Set(),status={};
 function publishRuntimeStatus(id,value){status[id]=String(value);for(const fn of listeners)fn({type:'status',id,value:status[id]});}
 function publishGameState(){for(const fn of listeners)fn({type:'state'});}
 const defaults={worldId:'forest',renderMode:'B',screens:{A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}},mapVisible:false,npcCount:1,npcRenderLimit:65,npcRenderDistance:70};
-function persistSettings(){savePlaySettings(api.getState());}
+function persistSettings(){if(previewModeBefore===null)savePlaySettings(api.getState());}
 function releaseEngineInput(){inputManager.clear();}
 let houseLevel=0,characterY=0,cafeInside=false;
 const cameraRig=new FollowCameraRig({yaw:0,pitch:35*Math.PI/180,horizontalDistance:12,targetY:1.65,minPitch:-70*Math.PI/180,maxPitch:80*Math.PI/180,yawSpeed:1.5,pitchSpeed:1.08,followRate:5.1});
@@ -142,6 +142,7 @@ function setUenoOpeningView(map){
  applyFreeOpening();
 }
 function resetGameForTest(){
+ if(previewModeBefore!==null)return;
  core.reset();resetHouse();engineInputAdapter.resetZoom();flightAltitude=activeWorld==='forest'?0:20;
  if(activeWorld!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
  resetMapMotion();
@@ -155,9 +156,14 @@ const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRat
 const visible=s=>renderMode==='compare'||renderMode===s;
 // The game owns the optional connection, not the editor implementation.
 // Pages is required for Builder's generated public OAuth configuration.
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=environment-identity-v3';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=preview-connection-v1';
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
-let connectionError='';
+let connectionError='',previewModeBefore=null;
+function setPreviewMode(open){
+ if(open){if(previewModeBefore!==null)return;previewModeBefore=renderMode;inputManager.pause();renderMode='compare';sync();}
+ else{if(previewModeBefore===null)return;renderMode=previewModeBefore;previewModeBefore=null;for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();sync();if(!document.hidden)inputManager.resume();}
+ publishGameState();
+}
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl),
  mount:module=>module.mount({
@@ -169,11 +175,10 @@ const optional=createOptionalConnection({
    return {...state,ready:true,complete:state.ready,identity:slot,canvas:side==='A'?view.canvasA:view.canvasB,revision:0};
   },
   pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
-  // First integration stage: show live tags. Do not expose writes or open
-  // a partial edit session until preview and persistence are connected.
-  allowEditing:()=>false,preloadLogo:()=>false,onDiagnostic:event=>diagnostics.record(event)
+  // The connected module owns editing and produces generic isolated scenes.
+  onEditing:open=>setPreviewMode(open),preloadLogo:()=>false,onDiagnostic:event=>diagnostics.record(event)
  }),
- onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み（タグ表示）':'Builder未接続'));},
+ onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},
  onPhase:phase=>diagnostics.phase(phase,phase==='import-start'?pluginUrl:''),
  onError:(error,phase)=>{connectionError='Builder接続失敗 ['+phase+']: '+(error?.name||'Error')+': '+(error?.message||String(error));diagnostics.phase('error',connectionError);publishRuntimeStatus('label-status',connectionError);console.error('Builder connection',phase,error);}
 });
@@ -194,6 +199,7 @@ function sync(){
  }
 }
 function setWorld(name,{restored=null}={}){
+ if(previewModeBefore!==null)return false;
  if(!['forest','matsudo','free'].includes(name))return false;
  for(const s of ['A','B'])drop(s);
  activeWorld=name;freeOpeningView=null;
@@ -227,7 +233,7 @@ function setMiniMapVisible(value){
  persistSettings();publishGameState();
 }
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
-const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','建物ラベルはBuilder専用');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
+const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(previewModeBefore!==null)return;if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(previewModeBefore!==null)return;if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){publishRuntimeStatus('label-status','建物ラベルはBuilder専用');},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';
 document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
@@ -244,6 +250,15 @@ let last=0,lastMap=0,lastPosition=0;
 function frame(t){
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
  try{
+ const connection=optional.current;
+ if(previewModeBefore!==null){
+  connection?.frame();
+  for(const s of ['A','B'])if(visible(s)&&slots[s]){
+   const canvas=s==='A'?view.canvasA:view.canvasB;
+   const scene=connection?.getScene(s,canvas.clientWidth,canvas.clientHeight);
+   if(scene&&slots[s].view.renderIsolatedScene(scene.camera,scene))frameRates[s].frame(t);else frameRates[s].reset();
+  }
+ }else{
  if(!document.hidden)update(dt,inputManager.poll());
  const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
@@ -251,11 +266,12 @@ function frame(t){
   if(slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})}))frameRates[s].frame(t);else frameRates[s].reset();
  }
  if(optional.current){try{optional.current.frame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}}
+ }
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
  if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
  requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
-window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden)inputManager.resume();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||previewModeBefore!==null)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
+window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&previewModeBefore===null)inputManager.resume();});
 const restored=restorePlaySettings(defaults);setWorld(restored.worldId,{restored});requestAnimationFrame(frame);

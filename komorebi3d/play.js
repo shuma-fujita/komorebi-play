@@ -174,7 +174,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=oauth-resume-v1';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=on-demand-only-v1';
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',previewModeBefore=null,loginResume=null,restoringLogin=false;
 function captureGameState(side){
@@ -225,7 +225,7 @@ const optional=createOptionalConnection({
   getViewport(side){
    const slot=slots[side],state=slot?.view.getMapViewState();
    if(!state)return null;
-   return {...state,ready:true,complete:state.ready,identity:slot,canvas:side==='A'?view.canvasA:view.canvasB,revision:0};
+   return {...state,ready:true,complete:state.ready,identity:slot,canvas:side==='A'?view.canvasA:view.canvasB};
   },
   pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
   // The connected module owns editing and produces generic isolated scenes.

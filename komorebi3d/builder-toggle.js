@@ -7,16 +7,19 @@ export function mountBuilderToggle(surface,{onToggle}){
  const button=surface.ownerDocument.createElement('button');
  button.type='button';button.id='builder-toggle';button.setAttribute('aria-label','Builder編集機能');
  button.style.cssText='position:absolute;top:0;left:0;z-index:5;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;box-sizing:border-box;padding:0;margin:0;border:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:manipulation';
- let showingBusy=null;
- const setState=({enabled=false,busy=false}={})=>{
+ let showingBusy=null,hidden=false,busy=false;
+ const syncInteraction=()=>{button.style.display=hidden?'none':'grid';button.disabled=hidden||busy;};
+ const setVisible=value=>{hidden=!value;syncInteraction();};
+ const setState=({enabled=false,busy:nextBusy=false}={})=>{
+  busy=nextBusy;
   button.style.color=enabled||busy?'#D99A35':'#777777';
   if(showingBusy!==busy){button.innerHTML=busy?spinner:engineIcon('hammer','currentColor',28);showingBusy=busy;}
   button.setAttribute('aria-label',busy?'Builder接続中':'Builder編集機能');
-  button.setAttribute('aria-pressed',String(enabled));button.setAttribute('aria-busy',String(busy));button.disabled=busy;
+  button.setAttribute('aria-pressed',String(enabled));button.setAttribute('aria-busy',String(busy));syncInteraction();
  };
  const stop=event=>event.stopPropagation();
  const click=event=>{event.stopPropagation();if(!button.disabled)onToggle();};
  button.addEventListener('pointerdown',stop);button.addEventListener('pointerup',stop);button.addEventListener('click',click);
  surface.appendChild(button);setState();
- return {setState,dispose(){button.removeEventListener('pointerdown',stop);button.removeEventListener('pointerup',stop);button.removeEventListener('click',click);button.remove();}};
+ return {setState,setVisible,dispose(){button.removeEventListener('pointerdown',stop);button.removeEventListener('pointerup',stop);button.removeEventListener('click',click);button.remove();}};
 }

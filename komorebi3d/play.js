@@ -23,7 +23,7 @@ import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=stars-only-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 import {createOptionalConnection} from './optional-connection.js?v=connection-log-v2';
-import {mountBuilderToggle} from './builder-toggle.js?v=spinner-eight-v1';
+import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=connection-log-v1';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
@@ -160,8 +160,8 @@ const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/edit
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',previewModeBefore=null;
 function setPreviewMode(open){
- if(open){if(previewModeBefore!==null)return;previewModeBefore=renderMode;inputManager.pause();renderMode='compare';sync();}
- else{if(previewModeBefore===null)return;renderMode=previewModeBefore;previewModeBefore=null;for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();sync();if(!document.hidden)inputManager.resume();}
+ if(open){if(previewModeBefore!==null)return;previewModeBefore=renderMode;toggle.setVisible(false);inputManager.pause();renderMode='compare';sync();}
+ else{if(previewModeBefore===null)return;renderMode=previewModeBefore;previewModeBefore=null;toggle.setVisible(true);for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();sync();if(!document.hidden)inputManager.resume();}
  publishGameState();
 }
 const optional=createOptionalConnection({

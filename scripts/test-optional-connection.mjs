@@ -23,6 +23,8 @@ button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 ui.setState({enabled:true});assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-pressed'),'true');
 ui.setState({enabled:false,busy:true});assert(button.disabled);assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-busy'),'true');assert.equal(button.attrs.get('aria-pressed'),'false');assert.equal(button.attrs.get('aria-label'),'Builder接続中');assert.equal((button.innerHTML.match(/<path /g)||[]).length,8);assert(button.innerHTML.includes('rotate(315 16 16)'));assert(button.innerHTML.includes('.8s steps(8) infinite'));button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 ui.setState({enabled:true,busy:false});assert(!button.disabled);assert.equal(button.style.color,'#D99A35');assert(!button.innerHTML.includes('data-builder-spinner'));assert.equal(button.attrs.get('aria-busy'),'false');
+ui.setVisible(false);assert.equal(button.style.display,'none');assert(button.disabled);assert.equal(button.attrs.get('aria-pressed'),'true');button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
+ui.setState({enabled:true,busy:false});assert(button.disabled);assert.equal(button.style.display,'none');ui.setVisible(true);assert.equal(button.style.display,'grid');assert(!button.disabled);assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-pressed'),'true');
 ui.setState({enabled:false,busy:true});ui.setState({enabled:false,busy:false});assert(!button.disabled);assert.equal(button.style.color,'#777777');assert(!button.innerHTML.includes('data-builder-spinner'));ui.dispose();assert(button.removed);button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
 console.log('Optional module lazy loading, guarded detach and approved hammer toggle PASS');
 
@@ -63,7 +65,10 @@ console.log('Eight-spoke spinner, disabled while connecting, success and failure
 
 assert(product.includes('connection?.getScene(s,canvas.clientWidth,canvas.clientHeight)'));
 assert(product.includes('slots[s].view.renderIsolatedScene(scene.camera,scene)'));
-assert(product.includes("previewModeBefore=renderMode;inputManager.pause();renderMode='compare';sync()"));
+assert(product.includes("previewModeBefore=renderMode;toggle.setVisible(false);inputManager.pause();renderMode='compare';sync()"));
 assert(product.includes('renderMode=previewModeBefore;previewModeBefore=null;'));
 assert(product.includes('slot?.view.clearIsolatedScene()'));
 console.log('Optional editor isolated scene and game restoration wiring PASS');
+
+assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
+console.log('Hammer hidden during editor session without disconnecting PASS');

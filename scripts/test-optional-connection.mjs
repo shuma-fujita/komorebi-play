@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {createOptionalConnection} from '../komorebi3d/optional-connection.js';
+import {mountBuilderToggle} from '../komorebi3d/builder-toggle.js';
+let loads=0,mounts=0,disposals=0,allow=false,errors=0,resolveLoad;
+const states=[];
+const controller=createOptionalConnection({load:()=>{loads++;return new Promise(resolve=>{resolveLoad=resolve;});},
+ mount(){mounts++;return {dispose(){disposals++;return allow;}};},onState:s=>states.push(s),onError:()=>errors++});
+assert.equal(loads,0);assert.deepEqual(controller.state,{enabled:false,busy:false});
+const first=controller.enable();assert.equal(first,controller.enable());assert.equal(controller.disable(),false);
+await Promise.resolve();assert.equal(loads,1);resolveLoad({});assert(await first);
+assert.equal(mounts,1);assert(controller.state.enabled);assert.equal(controller.disable(),false);assert(controller.state.enabled);
+allow=true;assert(controller.disable());assert(!controller.state.enabled);
+const second=controller.toggle();await Promise.resolve();resolveLoad({});assert(await second);assert.equal(mounts,2);
+assert(controller.dispose());assert.equal(await controller.enable(),false);assert.equal(loads,2);assert.equal(disposals,3);
+assert.equal(errors,0);
+const failed=createOptionalConnection({load:async()=>{throw Error('offline');},mount(){throw Error('unreachable');},onError:()=>errors++});
+assert.equal(await failed.enable(),false);assert.deepEqual(failed.state,{enabled:false,busy:false});assert.equal(errors,1);
+class Button extends EventTarget{style={};attrs=new Map();setAttribute(k,v){this.attrs.set(k,v);}remove(){this.removed=true;}}
+const button=new Button(),surface={ownerDocument:{createElement:()=>button},appendChild:b=>assert.equal(b,button)};
+let clicks=0;const ui=mountBuilderToggle(surface,{onToggle:()=>clicks++});
+assert.equal(button.style.color,'#777777');assert.equal(button.attrs.get('aria-pressed'),'false');
+button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
+ui.setState({enabled:true});assert.equal(button.style.color,'#D99A35');assert.equal(button.attrs.get('aria-pressed'),'true');
+ui.setState({enabled:true,busy:true});assert(button.disabled);ui.dispose();assert(button.removed);button.dispatchEvent(new Event('click'));assert.equal(clicks,1);
+console.log('Optional module lazy loading, guarded detach and approved hammer toggle PASS');

@@ -20,3 +20,6 @@ assert.equal(child.status,0);
 
 const storageCheck=spawnSync(process.execPath,['--experimental-default-type=module','scripts/test-play-settings.mjs'],{stdio:'inherit'});
 assert.equal(storageCheck.status,0);
+
+const optionalCheck=spawnSync(process.execPath,['--experimental-default-type=module','scripts/test-optional-connection.mjs'],{stdio:'inherit'});
+assert.equal(optionalCheck.status,0);

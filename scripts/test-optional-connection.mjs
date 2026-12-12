@@ -74,7 +74,7 @@ assert(product.includes('previewModeBefore=null;toggle.setVisible(true);'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
-assert(product.includes('editor-plugin.js?v=saved-overlay-v1'));
+assert(product.includes('editor-plugin.js?v=storage-preview-sync-v1'));
 console.log('Both comparison views preload shared World logo resources PASS');
 
 const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));

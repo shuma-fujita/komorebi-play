@@ -29,29 +29,29 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  };
  let az;
  const chart=svg('svg',{viewBox:halfCircle?'0 0 178 276':'0 0 380 322',role:'img','aria-label':'太陽仰角と視線仰角による空の色分布',style:halfCircle?'display:block;width:45%;min-width:0;height:auto;touch-action:none':'display:block;width:100%;height:auto;touch-action:none'});
- const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);preview.append(chart,figure);root.append(preview);
- const cx=halfCircle?24:170,cy=halfCircle?135:161,Rmax=halfCircle?112:132;
- const theta=d=>halfCircle?(90-d)*RAD:side*(d+90)*RAD,point=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)],p=(r,a)=>point(r,a).join(' ');
+ const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);preview.append(...(halfCircle?[figure,chart]:[chart,figure]));root.append(preview);
+ const cx=halfCircle?154:170,cy=halfCircle?135:161,Rmax=halfCircle?112:132;
+ const theta=d=>halfCircle?(90-d)*RAD:side*(d+90)*RAD,point=(r,a)=>[cx+(halfCircle?-1:1)*r*Math.sin(a),cy-r*Math.cos(a)],p=(r,a)=>point(r,a).join(' ');
  for(const r of [Rmax/3,Rmax*2/3,Rmax]){
   const attrs={fill:'none',stroke:'#92a79a','stroke-opacity':'.6','stroke-dasharray':'3 3','stroke-width':'.7'};
-  guide.append(halfCircle?svg('path',{...attrs,d:'M'+p(r,0)+' A'+r+' '+r+' 0 0 1 '+p(r,Math.PI)}):svg('circle',{...attrs,cx,cy,r}));
+  guide.append(halfCircle?svg('path',{...attrs,d:'M'+p(r,0)+' A'+r+' '+r+' 0 0 0 '+p(r,Math.PI)}):svg('circle',{...attrs,cx,cy,r}));
  }
  if(halfCircle)guide.append(svg('line',{x1:cx,y1:cy-Rmax,x2:cx,y2:cy+Rmax,stroke:'#819b88','stroke-width':'.7'}));
  for(let d=0;d<(halfCircle?181:360);d+=15){const a=d*RAD,[x1,y1]=point(Rmax+2,a),[x2,y2]=point(Rmax+8,a);guide.append(svg('line',{x1,y1,x2,y2,stroke:'#819b88'}));if(d%45===0){const [x,y]=point(Rmax+18,a),v=halfCircle?90-d:Math.min(d,360-d)-90;guide.append(svg('text',{x,y:y+3,fill:'#a7bbae','font-size':'10','text-anchor':'middle'},(v>0?'+':'')+v+'°'));}}
  const line=svg('line',{x1:cx,y1:cy,stroke:'#eac36d','stroke-width':1.5}),marker=svg('circle',{r:4,fill:'#69b9ff',stroke:'#fff','stroke-width':1.2});hand.append(line,marker);
  if(!halfCircle)chart.append(svg('text',{x:170,y:313,fill:'#a7bbae','font-size':12,'text-anchor':'middle'},'円周：太陽仰角'));
- const legend=make('div',{style:'display:flex;justify-content:space-between;color:#a7bbae;font-size:11px'});legend.append(make('span',{},'中心：地平線 0°'),make('span',{},'外周：天頂 90°'));if(halfCircle)root.append(make('small',{style:'color:#a7bbae;font-size:11px'},'円周：太陽仰角（上 +90°／右 0°／下 −90°）'));root.append(legend);
+ const legend=make('div',{style:'display:flex;justify-content:space-between;color:#a7bbae;font-size:11px'});legend.append(make('span',{},'中心：地平線 0°'),make('span',{},'外周：天頂 90°'));if(halfCircle)root.append(make('small',{style:'color:#a7bbae;font-size:11px'},'円周：太陽仰角（上 +90°／左 0°／下 −90°）'));root.append(legend);
  const updateHand=()=>{const [x,y]=point(Rmax+6,theta(angle)),[mx,my]=point(Rmax*elevation/90,theta(angle));line.setAttribute('x2',x);line.setAttribute('y2',y);marker.setAttribute('cx',mx);marker.setAttribute('cy',my);renderFigure();};
  function renderFigure(){
   const a=azimuth*RAD,e=elevation*RAD,t=angle*RAD;
-  const originX=halfCircle?85:100,sunRadius=halfCircle?110:70;
+  const originX=halfCircle?125:100,sunRadius=halfCircle?110:70;
   const yaw=(x,y,z)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.sin(a)];
   const rotate=(x,y,z)=>yaw(x,y*Math.cos(e)+z*Math.sin(e),z*Math.cos(e)-y*Math.sin(e));
   // Level orthographic camera for the mock: horizontal azimuth only, no downward tilt.
-  // Look along +X, perpendicular to the Sun's YZ orbit plane.
-  const project=([x,y,z])=>halfCircle?[z,-y]:[x,-y*.94-z*.342];
+  // View from the opposite side along the X axis, perpendicular to the Sun's YZ orbit plane.
+  const project=([x,y,z])=>halfCircle?[-z,-y]:[x,-y*.94-z*.342];
   const body=(x,y,z)=>{const p=project(yaw(x,y,z));return (originX+p[0])+' '+(133+p[1]);};
-  const face=(x,y,z)=>{const v=rotate(x,y,z),p=project(v);return {x:originX+p[0],y:71+p[1],front:(halfCircle?v[0]:.94*v[2]-.342*v[1])>0};};
+  const face=(x,y,z)=>{const v=rotate(x,y,z),p=project(v);return {x:originX+p[0],y:71+p[1],front:(halfCircle?-v[0]:.94*v[2]-.342*v[1])>0};};
   const d=project(rotate(0,0,1)),sun=project([0,Math.sin(t),Math.cos(t)]),sunOriginY=halfCircle?133:71,sx=originX+sunRadius*sun[0],sy=sunOriginY+sunRadius*sun[1];
   const nodes=[halfCircle?svg('line',{x1:originX-84,y1:133,x2:originX+84,y2:133,stroke:'#789783','stroke-dasharray':'3 4'}):svg('ellipse',{cx:100,cy:133,rx:84,ry:27,fill:'#20382a',stroke:'#789783','stroke-dasharray':'3 4'}),...(!halfCircle?[svg('path',{d:'M16 133H184 M100 106V160',stroke:'#789783','stroke-opacity':'.4','stroke-dasharray':'3 4'})]:[]),svg('line',{x1:originX,y1:sunOriginY,x2:sx,y2:sy,stroke:'#eac36d','stroke-dasharray':'3 3'})];
   const sg=svg('g',{transform:'translate('+sx+' '+sy+')',stroke:'#eac36d',fill:'none','stroke-width':1.5,'stroke-linecap':'round'});sg.append(svg('circle',{r:6}));for(let i=0;i<8;i++){const q=i*Math.PI/4;sg.append(svg('line',{x1:9*Math.cos(q),y1:9*Math.sin(q),x2:13*Math.cos(q),y2:13*Math.sin(q)}));}nodes.push(sg);
@@ -76,14 +76,14 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
   return p.matrixTransform(matrix.inverse());
  }
  function selectPoint(p){
-  const x=halfCircle?Math.max(0,p.x-cx):p.x-cx,y=p.y-cy,r=Math.hypot(x,y);
+  const x=halfCircle?Math.max(0,cx-p.x):p.x-cx,y=p.y-cy,r=Math.hypot(x,y);
   elevation=Math.round(Math.min(Rmax,r)/Rmax*90);
   if(r>2){side=x<0?-1:1;const d=Math.atan2(Math.abs(x),-y)/RAD;angle=Math.round((halfCircle?90-d:d-90)*10)/10;}
   solarRange.set(angle,false);viewRange.set(elevation,false);updateHand();
  }
  chart.addEventListener('pointerdown',event=>{
   if(drag!==null||event.button!==0)return;
-  const p=pointerPosition(event);if(!p||(halfCircle&&p.x<cx-3)||Math.hypot(p.x-cx,p.y-cy)>Rmax+6)return;
+  const p=pointerPosition(event);if(!p||(halfCircle&&p.x>cx+3)||Math.hypot(p.x-cx,p.y-cy)>Rmax+6)return;
   event.preventDefault();drag=event.pointerId;chart.setPointerCapture(drag);selectPoint(p);
  });
  chart.addEventListener('pointermove',event=>{if(event.pointerId!==drag)return;const p=pointerPosition(event);if(p)selectPoint(p);});
@@ -101,7 +101,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
   for(let i=0;i<(halfCircle?60:120);i++)for(let k=0;k<24;k++){
    const a=i*3*RAD,b=Math.min(halfCircle?60:120,i+1.02)*3*RAD,r=k*Rmax/24,R=(k+1)*Rmax/24;
    const color=sampleSkyPreview(halfCircle?90-(i+.5)*3:Math.min((i+.5)*3,360-(i+.5)*3)-90,(k+.5)*90/24,azimuth);
-   fragment.append(svg('path',{d:'M'+p(r,a)+' L'+p(R,a)+' A'+R+' '+R+' 0 0 1 '+p(R,b)+' L'+p(r,b)+' A'+r+' '+r+' 0 0 0 '+p(r,a)+'Z',fill:color,stroke:color,'stroke-width':'.35'}));
+   fragment.append(svg('path',{d:'M'+p(r,a)+' L'+p(R,a)+' A'+R+' '+R+' 0 0 '+(halfCircle?0:1)+' '+p(R,b)+' L'+p(r,b)+' A'+r+' '+r+' 0 0 '+(halfCircle?1:0)+' '+p(r,a)+'Z',fill:color,stroke:color,'stroke-width':'.35'}));
   }
   cells.replaceChildren(fragment);dirty=false;
  }

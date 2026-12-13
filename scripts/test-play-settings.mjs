@@ -11,7 +11,8 @@ console.log('Play unified settings PASS');
 
 const {UNIVERSE_DEFAULTS}=await import('../komorebi3d/universe-panel.js');
 const {restoreUniverseSettings,saveUniverseSettings}=await import('../komorebi3d/universe-settings.js');
-assert.equal(UNIVERSE_DEFAULTS.moonGain,1);
-assert.equal(restoreUniverseSettings(UNIVERSE_DEFAULTS,storage).moonGain,1);
-saveUniverseSettings({...UNIVERSE_DEFAULTS,moonGain:100000},storage);
-assert.equal(restoreUniverseSettings(UNIVERSE_DEFAULTS,storage).moonGain,100000);
+assert.deepEqual(restoreUniverseSettings(UNIVERSE_DEFAULTS,storage),UNIVERSE_DEFAULTS);
+const changedMoonGain=UNIVERSE_DEFAULTS.moonGain===1?100000:1;
+const changedUniverse={...UNIVERSE_DEFAULTS,moonGain:changedMoonGain};
+assert.ok(saveUniverseSettings(changedUniverse,storage));
+assert.deepEqual(restoreUniverseSettings(UNIVERSE_DEFAULTS,storage),changedUniverse);

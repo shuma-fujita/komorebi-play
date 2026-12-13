@@ -18,9 +18,9 @@ import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './d
 import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@88415ee191797335a53b9d0e560586a9c1ec7469/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
-import {mountAtmosphereTabs} from './atmosphere-panel.js?v=sky-preview-v2';
+import {mountAtmosphereTabs} from './atmosphere-panel.js?v=moon-default-v2';
 import {mountSkyPreview,prepareFusionFrame} from './atmosphere-preview.js?v=6';
-import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=solar-controls-v1';
+import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 import {mountBuilderConnection} from './builder-connection.js?v=play-owned-startup-v1';

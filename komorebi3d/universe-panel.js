@@ -1,6 +1,9 @@
 // UI-only controls, shared by mock and future live connection.
 import {engineIcon} from './engine-icons.js?v=rotate-ccw-v3';
-export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,sunHaloRadius:4.2,moonGain:100000,starGain:1});
+// User-approved visual default (2026-12-13): after removing artificial
+// night ambient light, 200,000x gave the preferred moonlit appearance.
+// This is a game display setting, not the physical 1x reference.
+export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,sunHaloRadius:4.2,moonGain:200000,starGain:1});
 export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChange=()=>{},shared=null}={}){
  let state=shared??{...UNIVERSE_DEFAULTS,...initial};
  const make=(tag,style,text)=>{const e=doc.createElement(tag);e.style.cssText=style;if(text!==undefined)e.textContent=text;return e;};

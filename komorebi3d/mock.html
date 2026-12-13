@@ -569,10 +569,10 @@ button.panel-add-button{color:var(--g-accent)}
 </section></div></div></div></div><script type="module">
 import {mountEnginePanel} from './engine-panel.js?v=stars-only-v1';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-compare-v1';
-import {mountSkyPreview} from './atmosphere-preview.js?v=13';
+import {mountSkyPreview} from './atmosphere-preview.js?v=half-circle-mock-v1';
 import {mountPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountTestControlsPanel} from './dev-panel-components.js';
-const engine=mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{},getSolarLive:()=>null,mountSkyPreview})});
+const engine=mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{},getSolarLive:()=>null,mountSkyPreview:(doc,root)=>mountSkyPreview(doc,root,{halfCircle:true})})});
 const panel=document.querySelector('[data-panel-id="engine"]');
 const slots=Object.fromEntries(['top','left','right','bottom'].map(name=>[name,document.querySelector('[data-panel-slot="'+name+'"]')]));
 if(panel&&slots.right){const old=slots.right.querySelector(':scope > [data-panel-id]');if(old)document.getElementById('panel-reserve').append(old);slots.right.append(panel);}

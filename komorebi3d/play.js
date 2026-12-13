@@ -19,7 +19,7 @@ import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=moon-default-v2';
-import {mountSkyPreview,prepareFusionFrame,prepareSkyAmbient} from './atmosphere-preview.js?v=7';
+import {mountSkyPreview,prepareFusionFrame} from './atmosphere-preview.js?v=7';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
@@ -62,7 +62,10 @@ mountGameScrollGuard(view);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hdrObserver=false; // Physical/HDR research remains in history; normal Play uses the lightweight model.
 const hdrDiagnostics={};
-const environment=createWorldEnvironment({physicalLighting:false,skyFusionFrame:await prepareFusionFrame(),skyAmbient:new URLSearchParams(location.search).get('ambient')==='legacy'?null:await prepareSkyAmbient()}),actors=createActorGeometry(createMeshGeometry);
+// Retain the neutral legacy diffuse-light approximation: the sky-derived
+// ambient trial (c16009a, 2026-12-13) made daytime objects excessively blue
+// on device. Do not apply raw relative sky radiance as display illumination.
+const environment=createWorldEnvironment({physicalLighting:false,skyFusionFrame:await prepareFusionFrame()}),actors=createActorGeometry(createMeshGeometry);
 const universeSettings=restoreUniverseSettings(UNIVERSE_DEFAULTS);
 environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;

@@ -51,10 +51,34 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Temporary SP2 comparison: remove this checkout and staging block after adoption.
+      - uses: actions/checkout@v4
+        with:
+          ref: 3bd7f80fcbf2aaf20b7dbfff9d540c640b4d78c3
+          path: .sp2-comparison
+          persist-credentials: false
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p _site
           cp -r komorebi3d _site/
+          # Stage only the historical game, never its repository metadata.
+          mkdir -p _site/sp2
+          cp -r .sp2-comparison/komorebi3d _site/sp2/
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('_site/sp2/komorebi3d')
+          def replace(path, old, new):
+              p = root / path
+              text = p.read_text()
+              assert text.count(old) == 1, (path, old)
+              p.write_text(text.replace(old, new))
+          # Keep comparison-specific settings separate; retain original lighting defaults.
+          replace('play-settings.js', 'komorebi-play-test-settings-v1', 'komorebi-play-sp2-test-settings-v1')
+          replace('universe-settings.js', 'komorebi-play-universe-settings-v1', 'komorebi-play-sp2-universe-settings-v1')
+          # Prevent the historical page from deleting origin-wide storage.
+          replace('play.js', 'mountLocalStorageManager(document);', '// Origin-wide storage management disabled in SP2 comparison.')
+          replace('dev.html', '/commits/main', '/commits/3bd7f80fcbf2aaf20b7dbfff9d540c640b4d78c3')
+          PY
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

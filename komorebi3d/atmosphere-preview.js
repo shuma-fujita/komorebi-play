@@ -88,9 +88,9 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])chart.addEventListener(type,endDrag);
 
  az=range('相対方位角（左右）',0,180,1,azimuth,'°',v=>{azimuth=v;dirty=true;render();});
- root.append(controls);
- range('観測高度',0,100000,100,height,' m',v=>{height=v;});
- root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'グラフをタッチ・ドラッグして太陽と視線の上下を操作できます。融合試作版は観測高度0m固定（高度入力は未反映）。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
+ if(!halfCircle){root.append(controls);
+ range('観測高度',0,100000,100,height,' m',v=>{height=v;});}
+ root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'グラフをタッチ・ドラッグして太陽と視線の上下を操作できます。融合試作版は観測高度0m固定。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
  function render(){
   buttons.forEach((b,i)=>{const selected=[0,90,180][i]===azimuth;b.style.background=selected?'#34563e':'#1b2c21';b.setAttribute('aria-pressed',String(selected));});updateHand();
   if(!dirty)return;

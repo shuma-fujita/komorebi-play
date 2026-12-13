@@ -48,7 +48,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
   const rotate=(x,y,z)=>yaw(x,y*Math.cos(e)+z*Math.sin(e),z*Math.cos(e)-y*Math.sin(e));
   const project=([x,y,z])=>[x,-y*.94-z*.342];
   const body=(x,y,z)=>{const p=project(yaw(x,y,z));return (100+p[0])+' '+(133+p[1]);};
-  const face=(x,y,z)=>{const v=rotate(x,y,z),p=project(v);return {x:100+p[0],y:71+p[1],front:.94*v[2]-.342*v[1]>0};};
+  const face=(x,y,z)=>{const v=rotate(x,y,z),p=project(v);return {x:100+p[0],y:71+p[1],front:(halfCircle?-.94*v[2]+.342*v[1]:.94*v[2]-.342*v[1])>0};};
   const d=project(rotate(0,0,1)),sun=project([0,Math.sin(t),Math.cos(t)]),sx=100+70*sun[0],sy=71+70*sun[1];
   const nodes=[svg('ellipse',{cx:100,cy:133,rx:84,ry:27,fill:'#20382a',stroke:'#789783','stroke-dasharray':'3 4'}),svg('path',{d:'M16 133H184 M100 106V160',stroke:'#789783','stroke-opacity':'.4','stroke-dasharray':'3 4'}),svg('line',{x1:100,y1:71,x2:sx,y2:sy,stroke:'#eac36d','stroke-dasharray':'3 3'})];
   const sg=svg('g',{transform:'translate('+sx+' '+sy+')',stroke:'#eac36d',fill:'none','stroke-width':1.5,'stroke-linecap':'round'});sg.append(svg('circle',{r:6}));for(let i=0;i<8;i++){const q=i*Math.PI/4;sg.append(svg('line',{x1:9*Math.cos(q),y1:9*Math.sin(q),x2:13*Math.cos(q),y2:13*Math.sin(q)}));}nodes.push(sg);

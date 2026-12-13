@@ -18,7 +18,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  fusionReady.then(()=>{dirty=true;render();});
  root.append(make('strong',{style:'font-size:13px'},'大気の色分布'));
  const preview=make('div',{style:halfCircle?'display:flex;align-items:center;gap:0;width:100%;max-width:380px;align-self:center;flex-shrink:0':'position:relative;width:100%;max-width:380px;align-self:center;flex-shrink:0'});
- const figure=svg('svg',{viewBox:halfCircle?'0 -10 210 276':'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:halfCircle?'display:block;width:55%;min-width:0;height:auto;pointer-events:none':'position:absolute;top:0;right:0;width:27%;height:auto;pointer-events:none'});
+ const figure=svg('svg',{viewBox:halfCircle?'0 -21 237 308':'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:halfCircle?'display:block;width:60%;min-width:0;height:auto;pointer-events:none':'position:absolute;top:0;right:0;width:27%;height:auto;pointer-events:none'});
  const controls=make('div',{style:'display:flex;gap:4px'});
  const buttons=[0,90,180].map(a=>{const b=make('button',{type:'button',style:'flex:1;min-width:0;padding:3px 2px;border:1px solid #40594a;border-radius:7px;color:inherit;font:inherit'},a+'°');controls.append(b);b.onclick=()=>{az.set(a);};return b;});
  const range=(label,min,max,step,value,unit,onChange)=>{
@@ -28,7 +28,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
   input.oninput=()=>set(Number(input.value));out.textContent=value+unit;return {set};
  };
  let az;
- const chart=svg('svg',{viewBox:halfCircle?'0 0 178 276':'0 0 380 322',role:'img','aria-label':'太陽仰角と視線仰角による空の色分布',style:halfCircle?'display:block;width:45%;min-width:0;height:auto;touch-action:none':'display:block;width:100%;height:auto;touch-action:none'});
+ const chart=svg('svg',{viewBox:halfCircle?'10 0 158 276':'0 0 380 322',role:'img','aria-label':'太陽仰角と視線仰角による空の色分布',style:halfCircle?'display:block;width:40%;min-width:0;height:auto;touch-action:none':'display:block;width:100%;height:auto;touch-action:none'});
  const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);preview.append(chart,figure);root.append(preview);
  const cx=halfCircle?154:170,cy=halfCircle?135:161,Rmax=halfCircle?112:132;
  const theta=d=>halfCircle?(90-d)*RAD:side*(d+90)*RAD,point=(r,a)=>[cx+(halfCircle?-1:1)*r*Math.sin(a),cy-r*Math.cos(a)],p=(r,a)=>point(r,a).join(' ');
@@ -44,7 +44,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  const updateHand=()=>{const [x,y]=point(Rmax+6,theta(angle)),[mx,my]=point(Rmax*elevation/90,theta(angle));line.setAttribute('x2',x);line.setAttribute('y2',y);marker.setAttribute('cx',mx);marker.setAttribute('cy',my);renderFigure();};
  function renderFigure(){
   const a=azimuth*RAD,e=elevation*RAD,t=angle*RAD;
-  const originX=halfCircle?125:100,sunRadius=halfCircle?110:70;
+  const originX=halfCircle?153:100,sunRadius=halfCircle?138:70;
   const yaw=(x,y,z)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.sin(a)];
   const rotate=(x,y,z)=>yaw(x,y*Math.cos(e)+z*Math.sin(e),z*Math.cos(e)-y*Math.sin(e));
   // Level orthographic camera for the mock: horizontal azimuth only, no downward tilt.

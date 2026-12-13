@@ -29,7 +29,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  };
  let az;
  const chart=svg('svg',{viewBox:halfCircle?'0 0 178 276':'0 0 380 322',role:'img','aria-label':'太陽仰角と視線仰角による空の色分布',style:halfCircle?'display:block;width:45%;min-width:0;height:auto;touch-action:none':'display:block;width:100%;height:auto;touch-action:none'});
- const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);preview.append(...(halfCircle?[figure,chart]:[chart,figure]));root.append(preview);
+ const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);preview.append(chart,figure);root.append(preview);
  const cx=halfCircle?154:170,cy=halfCircle?135:161,Rmax=halfCircle?112:132;
  const theta=d=>halfCircle?(90-d)*RAD:side*(d+90)*RAD,point=(r,a)=>[cx+(halfCircle?-1:1)*r*Math.sin(a),cy-r*Math.cos(a)],p=(r,a)=>point(r,a).join(' ');
  for(const r of [Rmax/3,Rmax*2/3,Rmax]){

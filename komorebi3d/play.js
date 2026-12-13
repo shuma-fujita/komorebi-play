@@ -1,25 +1,25 @@
-import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2144effda777da989fc5d6aebd0dacaa37bf911b/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/graphics/renderer/FrameRateMeter.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@0adfec2541341ad364185e8cf2c58448f09c6ae3/komorebi3d/frame-rate-indicator.js';
 
-import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/controller/input/InputManager.js';
-import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/graphics/camera/FollowCameraRig.js';
-import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/world/collision/GroundBounds.js';
-import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/world/collision/CollisionWorld2D.js';
-import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/world/core/CharacterMotionCore2D.js';
-import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@13edd9959b961b93a9acfbc451ecea345dafa491/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2144effda777da989fc5d6aebd0dacaa37bf911b/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2144effda777da989fc5d6aebd0dacaa37bf911b/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2144effda777da989fc5d6aebd0dacaa37bf911b/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2144effda777da989fc5d6aebd0dacaa37bf911b/komorebi3d/maps/map-motion.js';
+import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/controller/input/InputManager.js';
+import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/graphics/camera/FollowCameraRig.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/world/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/world/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/world/core/CharacterMotionCore2D.js';
+import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@224945e76e5a3aa4fbfc0f6fa23260adf7c3689f/engine/graphics/renderer/MeshRenderSnapshot.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@0adfec2541341ad364185e8cf2c58448f09c6ae3/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@0adfec2541341ad364185e8cf2c58448f09c6ae3/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@0adfec2541341ad364185e8cf2c58448f09c6ae3/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@0adfec2541341ad364185e8cf2c58448f09c6ae3/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=solar-controls-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2144effda777da989fc5d6aebd0dacaa37bf911b/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@0adfec2541341ad364185e8cf2c58448f09c6ae3/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
-import {mountAtmosphereTabs} from './atmosphere-panel.js?v=sky-pale-compare-v1';
-import {mountSkyPreview,prepareFusionFrame} from './atmosphere-preview.js?v=8';
+import {mountAtmosphereTabs} from './atmosphere-panel.js?v=sky-pale-adopted-v1';
+import {mountSkyPreview,prepareFusionFrame} from './atmosphere-preview.js?v=9';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
@@ -80,7 +80,8 @@ function resetMapMotion(){
 }
 const game=new Proxy({},{get:(_,key)=>core.getState()[key]});
 const compareSkyPale=new URLSearchParams(location.search).get('compare')==='sky-pale';
-const comparisonScreens=()=>({A:{map:'new',engine:'B'},B:{map:'new',engine:'B'}});
+// Use the raw WebGL backend for both sides of visual comparisons by default.
+const comparisonScreens=()=>({A:{map:'new',engine:'A'},B:{map:'new',engine:'A'}});
 let screenConfigs={A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}};
 const listeners=new Set(),status={};
 function publishRuntimeStatus(id,value){status[id]=String(value);for(const fn of listeners)fn({type:'status',id,value:status[id]});}
@@ -215,7 +216,7 @@ function sync(){
   const key=[activeWorld,source,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,legacyFog:false,disableSkyPale:compareSkyPale&&s==='B',onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
+  const instance=createWorldView({canvas,environment,legacyFog:false,disableSkyPale:!compareSkyPale||s==='B',onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
   instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});

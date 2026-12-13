@@ -18,7 +18,7 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  fusionReady.then(()=>{dirty=true;render();});
  root.append(make('strong',{style:'font-size:13px'},'大気の色分布'));
  const preview=make('div',{style:halfCircle?'display:flex;align-items:center;gap:4px;width:100%;max-width:380px;align-self:center;flex-shrink:0':'position:relative;width:100%;max-width:380px;align-self:center;flex-shrink:0'});
- const figure=svg('svg',{viewBox:'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:halfCircle?'display:block;width:48%;min-width:0;height:auto;pointer-events:none':'position:absolute;top:0;right:0;width:27%;height:auto;pointer-events:none'});
+ const figure=svg('svg',{viewBox:halfCircle?'0 -23 210 242':'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:halfCircle?'display:block;width:48%;min-width:0;height:auto;pointer-events:none':'position:absolute;top:0;right:0;width:27%;height:auto;pointer-events:none'});
  const controls=make('div',{style:'display:flex;gap:4px'});
  const buttons=[0,90,180].map(a=>{const b=make('button',{type:'button',style:'flex:1;min-width:0;padding:3px 2px;border:1px solid #40594a;border-radius:7px;color:inherit;font:inherit'},a+'°');controls.append(b);b.onclick=()=>{az.set(a);};return b;});
  const range=(label,min,max,step,value,unit,onChange)=>{
@@ -51,8 +51,8 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
   const project=([x,y,z])=>halfCircle?[z,-y]:[x,-y*.94-z*.342];
   const body=(x,y,z)=>{const p=project(yaw(x,y,z));return (100+p[0])+' '+(133+p[1]);};
   const face=(x,y,z)=>{const v=rotate(x,y,z),p=project(v);return {x:100+p[0],y:71+p[1],front:(halfCircle?v[0]:.94*v[2]-.342*v[1])>0};};
-  const d=project(rotate(0,0,1)),sun=project([0,Math.sin(t),Math.cos(t)]),sx=100+70*sun[0],sy=71+70*sun[1];
-  const nodes=[halfCircle?svg('line',{x1:16,y1:133,x2:184,y2:133,stroke:'#789783','stroke-dasharray':'3 4'}):svg('ellipse',{cx:100,cy:133,rx:84,ry:27,fill:'#20382a',stroke:'#789783','stroke-dasharray':'3 4'}),...(!halfCircle?[svg('path',{d:'M16 133H184 M100 106V160',stroke:'#789783','stroke-opacity':'.4','stroke-dasharray':'3 4'})]:[]),svg('line',{x1:100,y1:71,x2:sx,y2:sy,stroke:'#eac36d','stroke-dasharray':'3 3'})];
+  const d=project(rotate(0,0,1)),sun=project([0,Math.sin(t),Math.cos(t)]),sunOriginY=halfCircle?133:71,sx=100+70*sun[0],sy=sunOriginY+70*sun[1];
+  const nodes=[halfCircle?svg('line',{x1:16,y1:133,x2:184,y2:133,stroke:'#789783','stroke-dasharray':'3 4'}):svg('ellipse',{cx:100,cy:133,rx:84,ry:27,fill:'#20382a',stroke:'#789783','stroke-dasharray':'3 4'}),...(!halfCircle?[svg('path',{d:'M16 133H184 M100 106V160',stroke:'#789783','stroke-opacity':'.4','stroke-dasharray':'3 4'})]:[]),svg('line',{x1:100,y1:sunOriginY,x2:sx,y2:sy,stroke:'#eac36d','stroke-dasharray':'3 3'})];
   const sg=svg('g',{transform:'translate('+sx+' '+sy+')',stroke:'#eac36d',fill:'none','stroke-width':1.5,'stroke-linecap':'round'});sg.append(svg('circle',{r:6}));for(let i=0;i<8;i++){const q=i*Math.PI/4;sg.append(svg('line',{x1:9*Math.cos(q),y1:9*Math.sin(q),x2:13*Math.cos(q),y2:13*Math.sin(q)}));}nodes.push(sg);
   const bg=svg('g',{stroke:'#d5e5d8','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'});
   bg.append(svg('path',{d:'M'+body(0,51,0)+' L'+body(0,23,0)}));

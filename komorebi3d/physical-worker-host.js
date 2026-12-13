@@ -4,7 +4,7 @@ const pending=[];
 self.onmessage=e=>pending.push(e);
 self.postMessage({stage:'module-import'});
 try{
- await import('https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@f319fdbc2512d9776c73eb769e4e8f397310a3d4/komorebi3d/physical-sky-worker.js');
+ await import('https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@8d85d34168cf062cbfa92f6e82183fb49956b6c5/komorebi3d/physical-sky-worker.js');
  const run=self.onmessage;
  self.postMessage({stage:'calculation'});
  for(const e of pending)run(e);

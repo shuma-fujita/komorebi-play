@@ -8,3 +8,10 @@ assert(savePlaySettings(changed,storage));assert.deepEqual(restorePlaySettings(d
 map.set('komorebi3d-last-world-dev','free');map.delete(TEST_SETTINGS_KEY);assert.deepEqual(restorePlaySettings(defaults,storage),defaults);assert.equal(map.get('komorebi3d-last-world-dev'),'free');
 map.set(TEST_SETTINGS_KEY,'broken');assert.deepEqual(restorePlaySettings(defaults,storage),defaults);
 console.log('Play unified settings PASS');
+
+const {UNIVERSE_DEFAULTS}=await import('../komorebi3d/universe-panel.js');
+const {restoreUniverseSettings,saveUniverseSettings}=await import('../komorebi3d/universe-settings.js');
+assert.equal(UNIVERSE_DEFAULTS.moonGain,1);
+assert.equal(restoreUniverseSettings(UNIVERSE_DEFAULTS,storage).moonGain,1);
+saveUniverseSettings({...UNIVERSE_DEFAULTS,moonGain:100000},storage);
+assert.equal(restoreUniverseSettings(UNIVERSE_DEFAULTS,storage).moonGain,100000);

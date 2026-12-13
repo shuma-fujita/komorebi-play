@@ -1,6 +1,6 @@
 // UI-only controls, shared by mock and future live connection.
 import {engineIcon} from './engine-icons.js?v=rotate-ccw-v3';
-export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,moonGain:100000,starGain:1});
+export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,moonGain:1,starGain:1});
 export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChange=()=>{}}={}){
  let state={...UNIVERSE_DEFAULTS,...initial};
  const make=(tag,style,text)=>{const e=doc.createElement(tag);e.style.cssText=style;if(text!==undefined)e.textContent=text;return e;};

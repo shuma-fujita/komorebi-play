@@ -1,16 +1,20 @@
 // Mock-only physical-coordinate preview. No game settings, clock writes or renderer startup.
-import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@50da336b0d6eaa83c680c817e9144906cb5b878a/engine/graphics/renderer/AtmosphereModel.js';
+import {loadSkyFusionData,fusedSkyDisplay,skyFusionFrame} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@dba4ba3368848f59eb87f58fd944d14f48f8d97f/engine/graphics/renderer/SkyFusion.js';
+let fusionData=null;
+const fusionReady=loadSkyFusionData().then(data=>{fusionData=data;return true;}).catch(error=>{console.warn('Sky fusion unavailable',error);return false;});
+export async function prepareFusionFrame(){return await fusionReady?sun=>skyFusionFrame(fusionData,sun):null;}
 const RAD=Math.PI/180,NS='http://www.w3.org/2000/svg';
 export function sampleSkyPreview(solarElevation,viewElevation,relativeAzimuth){
  const s=solarElevation*RAD,e=viewElevation*RAD,a=relativeAzimuth*RAD;
  const sun=[0,Math.sin(s),-Math.cos(s)],view=[Math.cos(e)*Math.sin(a),Math.sin(e),-Math.cos(e)*Math.cos(a)];
- return '#'+skyDisplayRgb(skyRadiance(view,sun)).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+ return '#'+fusedSkyDisplay(fusionData,solarElevation,viewElevation,relativeAzimuth).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 }
 export function mountSkyPreview(doc,root){
  root.style.gap='3px';
  const make=(tag,attrs={},text)=>{const el=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el;};
  const svg=(tag,attrs={},text)=>{const el=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el;};
  let azimuth=0,angle=0,elevation=0,height=0,dirty=true,side=1;
+ fusionReady.then(()=>{dirty=true;render();});
  root.append(make('strong',{style:'font-size:13px'},'大気の色分布'));
  const preview=make('div',{style:'position:relative;width:100%;max-width:380px;align-self:center;flex-shrink:0'});
  const figure=svg('svg',{viewBox:'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:'position:absolute;top:0;right:0;width:27%;height:auto;pointer-events:none'});
@@ -80,7 +84,7 @@ export function mountSkyPreview(doc,root){
  az=range('相対方位角（左右）',0,180,1,azimuth,'°',v=>{azimuth=v;dirty=true;render();});
  root.append(controls);
  range('観測高度',0,100000,100,height,' m',v=>{height=v;});
- root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'グラフをタッチ・ドラッグして太陽と視線の上下を操作できます。観測高度は入力UIのみ（現行モデルの色には未反映）。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
+ root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'グラフをタッチ・ドラッグして太陽と視線の上下を操作できます。融合試作版は観測高度0m固定（高度入力は未反映）。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
  function render(){
   buttons.forEach((b,i)=>{const selected=[0,90,180][i]===azimuth;b.style.background=selected?'#34563e':'#1b2c21';b.setAttribute('aria-pressed',String(selected));});updateHand();
   if(!dirty)return;

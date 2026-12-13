@@ -111,3 +111,72 @@ export function mountSkyPreview(doc,root,{halfCircle=false}={}){
  }
  return {render};
 }
+
+ // Selected solar elevation / azimuth slice. Angles on the diagram are actual elevations,
+ // not a radial encoding of a second parameter. The Sun symbol is an elevation reference
+ // when the selected sky slice has a nonzero relative azimuth.
+export function mountDirectionalSkyPreview(doc,root){
+ root.style.gap='3px';
+ const make=(tag,attrs={},text)=>{const el=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el;};
+ const svg=(tag,attrs={},text)=>{const el=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el;};
+ let solar=0,view=0,azimuth=0;
+ const cx=155,cy=145,R=112,SR=126;
+ const point=(r,e)=>[cx-r*Math.cos(e*RAD),cy-r*Math.sin(e*RAD)],p=(r,e)=>point(r,e).join(' ');
+ root.append(make('strong',{style:'font-size:13px'},'大気の色分布'));
+ const chart=svg('svg',{viewBox:'0 0 190 290',role:'img','aria-label':'選択した太陽仰角と相対方位角における視線方向の空の色',style:'display:block;width:100%;max-width:190px;height:auto;align-self:center;flex-shrink:0;touch-action:none'});
+ const cells=svg('g'),guide=svg('g'),sun=svg('g'),gaze=svg('g');chart.append(cells,guide,sun,gaze);root.append(chart);
+ guide.append(svg('path',{d:'M'+p(SR,90)+' A'+SR+' '+SR+' 0 0 0 '+p(SR,-90),fill:'none',stroke:'#819b88','stroke-dasharray':'3 3','stroke-width':'.7'}));
+ guide.append(svg('line',{x1:cx-R-5,y1:cy,x2:cx+8,y2:cy,stroke:'#92a79a','stroke-width':'.8'}),svg('line',{x1:cx,y1:cy-R,x2:cx,y2:cy+R,stroke:'#92a79a','stroke-opacity':'.6','stroke-width':'.8'}));
+ for(const e of [-90,-45,0,45,90]){
+  const [x1,y1]=point(SR+2,e),[x2,y2]=point(SR+6,e),[x,y]=point(SR+12,e);
+  guide.append(svg('line',{x1,y1,x2,y2,stroke:'#819b88'}),svg('text',{x,y:y+3,fill:'#a7bbae','font-size':'10','text-anchor':'middle'},(e>0?'+':'')+e+'°'));
+ }
+ const sunLine=svg('line',{x1:cx,y1:cy,stroke:'#eac36d','stroke-width':1.5,'stroke-dasharray':'4 3'});
+ const sunIcon=svg('g',{stroke:'#eac36d',fill:'none','stroke-width':1.4,'stroke-linecap':'round'});
+ sunIcon.append(svg('circle',{r:5,fill:'#eac36d','fill-opacity':'.3'}));
+ for(let i=0;i<8;i++){const t=i*Math.PI/4;sunIcon.append(svg('line',{x1:7*Math.cos(t),y1:7*Math.sin(t),x2:10*Math.cos(t),y2:10*Math.sin(t)}));}
+ sun.append(sunLine,sunIcon);
+ const arrow=svg('path',{stroke:'#69b9ff','stroke-width':2.4,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'});
+ gaze.append(arrow,svg('circle',{cx,cy,r:3,fill:'#69b9ff',stroke:'#fff','stroke-width':'.8'}));
+ const info=make('small',{style:'color:#a7bbae;line-height:1.5'});
+ root.append(info);
+ const range=(label,min,max,step,value,color,onChange)=>{
+  const wrap=make('label',{style:'display:grid;gap:0;min-width:0;font-size:12px'}),head=make('span',{style:'display:flex;justify-content:space-between'}),out=make('output'),input=make('input',{type:'range',min,max,step,value,'aria-label':label,style:'width:100%;min-width:0;height:24px;margin:0;accent-color:'+color+';touch-action:pan-y'});
+  head.append(make('span',{},label),out);wrap.append(head,input);root.append(wrap);
+  const set=(v,notify=true)=>{input.value=String(v);const n=Number(input.value);out.textContent=n.toLocaleString('ja-JP')+'°';if(notify)onChange(n);};
+  input.oninput=()=>set(Number(input.value));set(value,false);return {set};
+ };
+ const solarRange=range('太陽仰角',-90,90,.1,solar,'#eac36d',v=>{solar=v;renderColors();update();});
+ const viewRange=range('視線仰角（上下）',0,90,1,view,'#69b9ff',v=>{view=v;update();});
+ range('相対方位角（左右）',0,180,1,azimuth,'#729d7d',v=>{azimuth=v;renderColors();update();});
+ root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'色は選択中の太陽仰角・相対方位角における空の色です。空をドラッグすると視線、太陽マークをドラッグすると太陽仰角を変更できます。観測高度0m固定。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
+ function update(){
+  const [sx,sy]=point(SR,solar),[vx,vy]=point(R,view),[bx,by]=point(R-8,view),dx=5*Math.sin(view*RAD),dy=-5*Math.cos(view*RAD);
+  sunLine.setAttribute('x2',sx);sunLine.setAttribute('y2',sy);sunIcon.setAttribute('transform','translate('+sx+' '+sy+')');
+  arrow.setAttribute('d','M'+cx+' '+cy+' L'+vx+' '+vy+' M'+(bx+dx)+' '+(by+dy)+' L'+vx+' '+vy+' L'+(bx-dx)+' '+(by-dy));
+  info.textContent=azimuth===0?'黄：太陽方向　青：視線方向（同じ方位）':'黄：太陽の仰角の目印（別方位）　青：選択した方位の視線';
+ }
+ const sectors=[];
+ for(let i=0;i<90;i++){
+  const a=i,b=i+1;
+  const el=svg('path',{d:'M'+cx+' '+cy+' L'+p(R,a)+' A'+R+' '+R+' 0 0 1 '+p(R,b)+' Z',fill:'#000',stroke:'#000','stroke-width':'.45'});
+  cells.append(el);sectors.push(el);
+ }
+ function renderColors(){for(let i=0;i<sectors.length;i++){const color=sampleSkyPreview(solar,i+.5,azimuth);sectors[i].setAttribute('fill',color);sectors[i].setAttribute('stroke',color);}}
+ let drag=null,mode=null;
+ function pointer(event){const m=chart.getScreenCTM();if(!m)return null;const q=chart.createSVGPoint();q.x=event.clientX;q.y=event.clientY;return q.matrixTransform(m.inverse());}
+ function select(q){const x=Math.max(0,cx-q.x),y=cy-q.y;if(Math.hypot(x,y)<2)return;const e=Math.atan2(y,x)/RAD;if(mode==='sun'){solarRange.set(Math.round(e*10)/10);}else{viewRange.set(Math.round(Math.max(0,Math.min(90,e))));}}
+ chart.addEventListener('pointerdown',event=>{
+  if(drag!==null||event.button!==0)return;const q=pointer(event);if(!q)return;
+  const [sx,sy]=point(SR,solar),r=Math.hypot(q.x-cx,q.y-cy);
+  if(Math.hypot(q.x-sx,q.y-sy)<=14)mode='sun';
+  else if(q.x<=cx+3&&q.y<=cy+3&&r<=R+3)mode='view';
+  else return;
+  event.preventDefault();drag=event.pointerId;chart.setPointerCapture(drag);select(q);
+ });
+ chart.addEventListener('pointermove',event=>{if(event.pointerId!==drag)return;const q=pointer(event);if(q)select(q);});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])chart.addEventListener(type,event=>{if(event.pointerId===drag){drag=null;mode=null;}});
+ function render(){renderColors();update();}
+ fusionReady.then(render);render();
+ return {render};
+}

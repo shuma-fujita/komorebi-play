@@ -1,8 +1,9 @@
 // Mock-only physical-coordinate preview. No game settings, clock writes or renderer startup.
-import {loadSkyFusionData,fusedSkyDisplay,skyFusionFrame} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@532ee143451d612031fabd9f7e9415e651e44fb8/engine/graphics/renderer/SkyFusion.js';
+import {loadSkyFusionData,fusedSkyDisplay,skyFusionFrame,skyFusionAmbient} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@659ba17f5120bc764e2697d2247e9d0f49867009/engine/graphics/renderer/SkyFusion.js';
 let fusionData=null;
 const fusionReady=loadSkyFusionData().then(data=>{fusionData=data;return true;}).catch(error=>{console.warn('Sky fusion unavailable',error);return false;});
 export async function prepareFusionFrame(){return await fusionReady?sun=>skyFusionFrame(fusionData,sun):null;}
+export async function prepareSkyAmbient(){return await fusionReady?sun=>skyFusionAmbient(fusionData,sun):null;}
 const RAD=Math.PI/180,NS='http://www.w3.org/2000/svg';
 export function sampleSkyPreview(solarElevation,viewElevation,relativeAzimuth){
  const s=solarElevation*RAD,e=viewElevation*RAD,a=relativeAzimuth*RAD;

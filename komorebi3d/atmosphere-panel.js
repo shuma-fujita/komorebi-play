@@ -10,7 +10,7 @@ export function skyColorAt(minutes,elevation,azimuth){
  const view=[c*Math.sin(a),Math.sin(e),-c*Math.cos(a)];
  return '#'+skyDisplayRgb(skyRadiance(view,sunDirection(minutes))).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 }
-export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,caption='共通大気モデル・太陽/月の円盤と霧を除く',universe=null,getSolarLive=()=>null}={}){
+export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,caption='共通大気モデル・太陽/月の円盤と霧を除く',universe=null,getSolarLive=()=>null,mountSkyPreview=null}={}){
  const make=(tag,attrs={},text)=>{const e=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
  const svg=(tag,attrs={},text)=>{const e=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
  const tabs=make('div',{role:'tablist','aria-label':'Engine設定',style:'display:flex;gap:4px;width:100%;flex-shrink:0'});
@@ -32,6 +32,10 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
  const styleButton=(b,selected)=>{b.style.cssText='flex:1;min-width:0;border:1px solid #40594a;border-radius:7px;padding:8px 4px;font:inherit;font-weight:600;background:'+(selected?'#34563e':'#1b2c21')+';color:'+(selected?'#d7ebdc':'#a7bbae');};
  const tabPanels=celestial?[clock,sky,solar,celestial]:[clock,sky];
  const tabButtons=(celestial?['時計','大気','太陽','Universe']:['時計','大気']).map((label,i)=>{const b=make('button',{type:'button',role:'tab',id:tabPanels[i].getAttribute('aria-labelledby'),'aria-controls':tabPanels[i].id},label);tabs.append(b);return b;});
+ let renderSky,setSkyMinutes;
+ if(mountSkyPreview){
+  const preview=mountSkyPreview(doc,sky);renderSky=()=>preview.render();setSkyMinutes=()=>{};
+ }else{
  const title=make('div',{style:'display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px'});
  const time=make('strong',{style:'font-size:16px;font-variant-numeric:tabular-nums'},'12:00');title.append(make('span',{},'24時間の空'),time);sky.append(title);
  const compass=make('div',{style:'display:flex;gap:4px','aria-label':'空を見る方角'});sky.append(compass);
@@ -60,13 +64,16 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
   }
   cells.replaceChildren(fragment);dirty=false;
  }
+ renderSky=render;
+ setSkyMinutes=function(value){minutes=value;slider.value=String(value);time.textContent=String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');const [x2,y2]=point(140,minutes*Math.PI/720);for(const line of [handBack,handFront]){line.setAttribute('x2',x2);line.setAttribute('y2',y2);}};
+ }
  function select(index){
   tabPanels.forEach((p,i)=>p.style.display=i===index?'flex':'none');
   tabButtons.forEach((b,i)=>{styleButton(b,i===index);if(celestial){b.style.fontSize='16px';b.style.minHeight='40px';b.style.borderRadius='8px';b.style.touchAction='manipulation';}b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;});
-  if(index===1&&!panel.closest('[hidden]'))render();if(index===2)solarUI?.render(true);
+  if(index===1&&!panel.closest('[hidden]'))renderSky();if(index===2)solarUI?.render(true);
  }
  tabButtons.forEach((b,i)=>{b.addEventListener('click',()=>select(i));b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;select(next);tabButtons[next].focus();}});});
- panel.addEventListener('komorebi:panel-shown',()=>{if(sky.style.display!=='none')render();solarUI?.render(true);});
- select(celestial?3:1);
- return {updateSolar(){solarUI?.render();},setMinutes(value){minutes=value;slider.value=String(value);time.textContent=String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');const [x2,y2]=point(140,minutes*Math.PI/720);for(const line of [handBack,handFront]){line.setAttribute('x2',x2);line.setAttribute('y2',y2);}}};
+ panel.addEventListener('komorebi:panel-shown',()=>{if(sky.style.display!=='none')renderSky();solarUI?.render(true);});
+ select(mountSkyPreview?1:celestial?3:1);
+ return {updateSolar(){solarUI?.render();},setMinutes(value){setSkyMinutes(value);}};
 }

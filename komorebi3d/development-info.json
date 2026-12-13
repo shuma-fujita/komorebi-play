@@ -2,5 +2,5 @@
   "engine": "50da336b0d6eaa83c680c817e9144906cb5b878a",
   "forest": "地面の裏面を非表示",
   "matsudo": "陸地と道路・駐車場の裏面を非表示（水面は維持）",
-  "common": "太陽パネル連携のWorld固定参照とCIを整理"
+  "common": "大気パネルの物理条件ベースUIをmockで検証"
 }

@@ -1,4 +1,3 @@
-import {sampleSolarTransfer} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@532ee143451d612031fabd9f7e9415e651e44fb8/engine/graphics/renderer/SolarTransfer.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@532ee143451d612031fabd9f7e9415e651e44fb8/engine/graphics/renderer/FrameRateMeter.js';
 import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@ec8d93ad15f128cee2e8f845a8817666d035e4f5/komorebi3d/frame-rate-indicator.js';
 
@@ -63,7 +62,7 @@ mountGameScrollGuard(view);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hdrObserver=false; // Physical/HDR research remains in history; normal Play uses the lightweight model.
 const hdrDiagnostics={};
-const environment=createWorldEnvironment({physicalLighting:false,skyFusionFrame:await prepareFusionFrame(),solarLightColor:mu=>{const rgb=sampleSolarTransfer(0,mu),peak=Math.max(...rgb);return peak>0?rgb.map(v=>v/peak):[0,0,0];}}),actors=createActorGeometry(createMeshGeometry);
+const environment=createWorldEnvironment({physicalLighting:false,skyFusionFrame:await prepareFusionFrame()}),actors=createActorGeometry(createMeshGeometry);
 const universeSettings=restoreUniverseSettings(UNIVERSE_DEFAULTS);
 environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;

@@ -10,7 +10,7 @@ export function skyColorAt(minutes,elevation,azimuth){
  const view=[c*Math.sin(a),Math.sin(e),-c*Math.cos(a)];
  return '#'+skyDisplayRgb(skyRadiance(view,sunDirection(minutes))).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 }
-export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,caption='共通大気モデル・太陽/月の円盤と霧を除く',universe=null,getSolarLive=()=>null,mountSkyPreview=null}={}){
+export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,caption='共通大気モデル・太陽/月の円盤と霧を除く',universe=null,getSolarLive=()=>null,mountSkyPreview=null,initialTab=null}={}){
  const make=(tag,attrs={},text)=>{const e=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
  const svg=(tag,attrs={},text)=>{const e=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
  const tabs=make('div',{role:'tablist','aria-label':'Engine設定',style:'display:flex;gap:4px;width:100%;flex-shrink:0'});
@@ -74,6 +74,6 @@ export function mountAtmosphereTabs(doc,panel,setClock,{sample=skyColorAt,captio
  }
  tabButtons.forEach((b,i)=>{b.addEventListener('click',()=>select(i));b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;select(next);tabButtons[next].focus();}});});
  panel.addEventListener('komorebi:panel-shown',()=>{if(sky.style.display!=='none')renderSky();solarUI?.render(true);});
- select(mountSkyPreview?1:celestial?3:1);
+ select(initialTab??(mountSkyPreview?1:celestial?3:1));
  return {updateSolar(){solarUI?.render();},setMinutes(value){setSkyMinutes(value);}};
 }

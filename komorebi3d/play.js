@@ -18,7 +18,8 @@ import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './d
 import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a02287328a0b3b150f005e677c43be5ee37e8114/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
-import {mountAtmosphereTabs} from './atmosphere-panel.js?v=solar-controls-v1';
+import {mountAtmosphereTabs} from './atmosphere-panel.js?v=sky-preview-v2';
+import {mountSkyPreview} from './atmosphere-preview.js?v=3';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=solar-controls-v1';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
@@ -253,7 +254,7 @@ const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 let solarTabs=null;
-mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>(solarTabs=mountAtmosphereTabs(doc,panel,clock,{getSolarLive:()=>{const s=visible('B')?'B':'A';return slots[s]?.view.getSolarDisplay?.()??null;},universe:{initial:universeSettings,onChange:settings=>{environment.setUniverseSettings(settings);saveUniverseSettings(settings);}}})),onChange:minutes=>environment.setMinutes(minutes)});
+mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>(solarTabs=mountAtmosphereTabs(doc,panel,clock,{mountSkyPreview,initialTab:3,getSolarLive:()=>{const s=visible('B')?'B':'A';return slots[s]?.view.getSolarDisplay?.()??null;},universe:{initial:universeSettings,onChange:settings=>{environment.setUniverseSettings(settings);saveUniverseSettings(settings);}}})),onChange:minutes=>environment.setMinutes(minutes)});
 mountLocalStorageManager(document);
 mountDefaultPanelLayoutEditor(document);
 for(const id of ['logo-cache-diagnostic','async-logo-log-panel','label-debug-toggle'])$(id)?.setAttribute('hidden','');

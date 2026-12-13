@@ -16,13 +16,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shuma-fujita/komorebi-engine
-          ref: 5ad0a715d5f21d4fa633c5766caebab7c0780511
+          ref: 532ee143451d612031fabd9f7e9415e651e44fb8
           path: .engine-ci
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: shuma-fujita/komorebi-world
-          ref: 3f0a0a9185de44952cc41dc44e07568e84a90b20
+          ref: 7625f4fd28f02d186a7a549b6d3b0146d1f2e476
           path: .world-ci
           persist-credentials: false
       - uses: actions/checkout@v4

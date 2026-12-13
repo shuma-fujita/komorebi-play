@@ -568,8 +568,8 @@ button.panel-add-button{color:var(--g-accent)}
 <div id="storage-help-overlay" class="panel-help-overlay storage-help-overlay" role="tooltip" hidden><div class="panel-help-label storage-help-label">🗄️ localStorage管理</div></div>
 </section></div></div></div></div><script type="module">
 import {mountEnginePanel} from './engine-panel.js?v=stars-only-v1';
-import {mountAtmosphereTabs} from './atmosphere-panel.js?v=moon-default-v2';
-import {mountSkyPreview} from './atmosphere-preview.js?v=7';
+import {mountAtmosphereTabs} from './atmosphere-panel.js?v=sky-pale-compare-v1';
+import {mountSkyPreview} from './atmosphere-preview.js?v=8';
 import {mountPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountTestControlsPanel} from './dev-panel-components.js';
 const engine=mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{},getSolarLive:()=>null,mountSkyPreview})});

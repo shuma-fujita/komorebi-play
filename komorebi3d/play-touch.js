@@ -1,5 +1,5 @@
-import {TouchStick} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@806437924a92ac3e7fbf238b2042064e85f7d580/engine/controller/input/TouchStick.js';
-import {SwipeInertia} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@806437924a92ac3e7fbf238b2042064e85f7d580/engine/controller/input/SwipeInertia.js';
+import {TouchStick} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c333e9fe76490cf83977e67e14d5a196885b97b8/engine/controller/input/TouchStick.js';
+import {SwipeInertia} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@c333e9fe76490cf83977e67e14d5a196885b97b8/engine/controller/input/SwipeInertia.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Invisible floating movement (Engine TouchStick) and right-side swipe delta.
 // Keep the existing Engine InputManager contract and multi-pointer capture.

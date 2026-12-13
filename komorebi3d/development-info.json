@@ -1,6 +1,6 @@
 {
-  "engine": "094185e70d4bbabd8fa53cfd113ff2609288deef",
+  "engine": "f28063822632001cb73503cccaefbdb52595138f",
   "forest": "地面の裏面を非表示",
   "matsudo": "陸地と道路・駐車場の裏面を非表示（水面は維持）",
-  "common": "SP1相当の軽量RGB照明を復元・分光Workerを通常起動から撤去"
+  "common": "SP2太陽透過LUTとSP1ハローを軽量描画に接続"
 }

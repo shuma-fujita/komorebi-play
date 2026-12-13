@@ -59,9 +59,9 @@ if(new URLSearchParams(location.search).get('controllerResearch')==='1'&&window.
 
 mountGameScrollGuard(view);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const hdrObserver=new URLSearchParams(location.search).get('hdr')==='1';
+const hdrObserver=false; // Physical/HDR research remains in history; normal Play uses the lightweight model.
 const hdrDiagnostics={};
-const environment=createWorldEnvironment({physicalLighting:true}),actors=createActorGeometry(createMeshGeometry);
+const environment=createWorldEnvironment({physicalLighting:false}),actors=createActorGeometry(createMeshGeometry);
 const universeSettings=restoreUniverseSettings(UNIVERSE_DEFAULTS);
 environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;
@@ -208,8 +208,8 @@ function sync(){
   const key=[activeWorld,source,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,hdrObserver,humanLighting:!hdrObserver,legacyFog:false,makePhysicalWorker:()=>new Worker(new URL('./physical-worker-host.js?v=display-calibration-v1',import.meta.url),{type:'module'}),onPhysicalDiagnostics:d=>{if(slots[s]?.view!==instance)return;if(d.hdrOnly){hdrDiagnostics[s]=d.hdr;const h=d.hdr;publishRuntimeStatus('hdr-status-'+s,`HDR ${s}: ${h.mode}${h.error?' / '+h.error:''}${h.state?' / 露出 '+h.state.gain.toPrecision(5)+' / 目標 '+h.target.gain.toPrecision(5)+' / 概算輝度 '+h.state.cd.toPrecision(5)+' / 色覚 '+h.state.cone.toFixed(3):''}`);return;}const r=d.lastRequest;publishRuntimeStatus('physical-status-'+s,`画面 ${s} / Renderer ${config.engine}：${d.mode==='physical'?'物理照明（反映済み）':d.mode==='legacy-fallback'?'旧照明へ復帰':'初回計算待ち'}${d.pending?' / 計算中':''}\n段階：${d.stage}\n計算成功 ${d.calculated}回 / 反映成功 ${d.committed}回${r?'\n反映時刻 '+String(Math.floor(r.minutes/60)).padStart(2,'0')+':'+String(r.minutes%60).padStart(2,'0')+' / 高度 '+r.heightM+'m / 月光 '+r.moonGain+'倍':''}${d.lastError?'\nエラー：'+d.lastError:''}${d.energy?'\n--- 光エネルギー調査 ---\n'+Object.entries(d.energy).map(([k,v])=>k+': '+(Array.isArray(v)?v.map(n=>Number(n).toPrecision(4)).join(', '):Number(v).toPrecision(5))).join('\n'):''}`);},onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
-  publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：起動中');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
+  const instance=createWorldView({canvas,environment,legacyFog:true,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
+  publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
   instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
  }

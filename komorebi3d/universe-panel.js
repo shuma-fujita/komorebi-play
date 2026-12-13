@@ -1,8 +1,8 @@
 // UI-only controls, shared by mock and future live connection.
 import {engineIcon} from './engine-icons.js?v=rotate-ccw-v3';
-export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,moonGain:100000,starGain:1});
-export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChange=()=>{}}={}){
- let state={...UNIVERSE_DEFAULTS,...initial};
+export const UNIVERSE_DEFAULTS=Object.freeze({guides:true,sunHalo:1,sunHaloRadius:4.2,moonGain:100000,starGain:1});
+export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChange=()=>{},shared=null}={}){
+ let state=shared??{...UNIVERSE_DEFAULTS,...initial};
  const make=(tag,style,text)=>{const e=doc.createElement(tag);e.style.cssText=style;if(text!==undefined)e.textContent=text;return e;};
  root.classList.add('universe-controls');
  const style=doc.createElement('style');
@@ -25,7 +25,7 @@ export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChan
  const track=toggle.querySelector('rect'),thumb=toggle.querySelector('circle');
  line.append(named('月・太陽の軌跡','orbit','#91b69c'),toggle);root.append(line);
  const controls=[];
- for(const [key,label,min,max,step,icon,color] of [['sunHalo','太陽の眩しさ',0,10,.1,'sun','#e5ba69'],['moonGain','月光増幅倍率',1,200000,1,'moon','#b5c8e0'],['starGain','恒星の明るさ',0,10,.1,'star','#e5ba69']]){
+ for(const [key,label,min,max,step,icon,color] of [['moonGain','月光増幅倍率',1,200000,1,'moon','#b5c8e0'],['starGain','恒星の明るさ',0,10,.1,'star','#e5ba69']]){
   const group=make('div','border-top:1px solid #40594a;padding-top:16px;display:grid;gap:9px;min-width:0');
   const header=make('label',rowStyle),out=make('output','font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px');
   const input=make('input','width:100%;min-width:0;height:38px;margin:0;padding:0;touch-action:pan-y');
@@ -37,6 +37,6 @@ export function mountUniverseControls(doc,root,{initial=UNIVERSE_DEFAULTS,onChan
  const reset=make('button','min-height:44px;flex:none;border:1px solid #68766c;border-radius:99px;background:transparent;color:#d5e5d8;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px system-ui');reset.type='button';reset.className='universe-reset';reset.innerHTML=engineIcon('reset','currentColor',17);reset.append(doc.createTextNode('初期値に戻す'));root.append(reset);
  function render(){toggle.setAttribute('aria-checked',String(state.guides));track.setAttribute('fill',state.guides?'#397d50':'#46534b');thumb.setAttribute('cx',state.guides?'31.5':'12.5');for(const {key,input,out} of controls){input.value=String(state[key]);input.style.setProperty('--fill',100*(state[key]-Number(input.min))/(Number(input.max)-Number(input.min))+'%');out.textContent=(key==='moonGain'?state[key].toLocaleString('ja-JP'):state[key].toFixed(1))+'×';}}
  toggle.addEventListener('click',()=>{state.guides=!state.guides;render();onChange({...state});});
- reset.addEventListener('click',()=>{state={...UNIVERSE_DEFAULTS};render();onChange({...state});});
+ reset.addEventListener('click',()=>{Object.assign(state,{guides:UNIVERSE_DEFAULTS.guides,moonGain:UNIVERSE_DEFAULTS.moonGain,starGain:UNIVERSE_DEFAULTS.starGain});render();onChange({...state});});
  render();return {getSettings:()=>({...state})};
 }

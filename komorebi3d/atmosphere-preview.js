@@ -7,23 +7,25 @@ export function sampleSkyPreview(solarElevation,viewElevation,relativeAzimuth){
  return '#'+skyDisplayRgb(skyRadiance(view,sun)).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
 }
 export function mountSkyPreview(doc,root){
+ root.style.gap='3px';
  const make=(tag,attrs={},text)=>{const el=doc.createElement(tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el;};
  const svg=(tag,attrs={},text)=>{const el=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;return el;};
- let azimuth=0,angle=0,elevation=0,height=0,dirty=true;
- const header=make('div',{style:'display:flex;align-items:center;gap:4px'}),summary=make('div',{style:'flex:1;min-width:0;display:grid;gap:5px'}),values=make('div',{style:'font-size:12px;line-height:1.7;white-space:pre-line'});
- summary.append(make('strong',{},'大気の色分布'),values);const figure=svg('svg',{viewBox:'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:'width:46%;height:auto;flex-shrink:0'});header.append(summary,figure);root.append(header);
- const controls=make('div',{style:'display:flex;gap:4px'});root.append(controls);
- const buttons=[0,90,180].map(a=>{const b=make('button',{type:'button',style:'flex:1;min-width:0;padding:8px 2px;border:1px solid #40594a;border-radius:7px;color:inherit;font:inherit'},a+'°');controls.append(b);b.onclick=()=>{az.set(a);};return b;});
+ let azimuth=0,angle=0,elevation=0,height=0,dirty=true,side=1;
+ root.append(make('strong',{style:'font-size:13px'},'大気の色分布'));
+ const preview=make('div',{style:'position:relative;width:100%;max-width:380px;align-self:center;flex-shrink:0'});
+ const figure=svg('svg',{viewBox:'0 -23 210 192',role:'img','aria-label':'太陽と自機の視線の関係',style:'position:absolute;top:0;right:0;width:27%;height:auto;pointer-events:none'});
+ const controls=make('div',{style:'display:flex;gap:4px'});
+ const buttons=[0,90,180].map(a=>{const b=make('button',{type:'button',style:'flex:1;min-width:0;padding:3px 2px;border:1px solid #40594a;border-radius:7px;color:inherit;font:inherit'},a+'°');controls.append(b);b.onclick=()=>{az.set(a);};return b;});
  const range=(label,min,max,step,value,unit,onChange)=>{
-  const wrap=make('label',{style:'display:grid;gap:4px'}),head=make('span',{style:'display:flex;justify-content:space-between'}),out=make('output'),input=make('input',{type:'range',min,max,step,value,'aria-label':label,style:'width:100%;accent-color:#729d7d;touch-action:pan-y'});
+  const wrap=make('label',{style:'display:grid;gap:0;min-width:0;font-size:12px'}),head=make('span',{style:'display:flex;justify-content:space-between'}),out=make('output'),input=make('input',{type:'range',min,max,step,value,'aria-label':label,style:'width:100%;min-width:0;height:24px;margin:0;accent-color:#729d7d;touch-action:pan-y'});
   head.append(make('span',{},label),out);wrap.append(head,input);root.append(wrap);
-  const set=v=>{input.value=String(v);out.textContent=Number(v).toLocaleString('ja-JP')+unit;onChange(Number(v));};
+  const set=(v,notify=true)=>{input.value=String(v);const n=Number(input.value);out.textContent=n.toLocaleString('ja-JP')+unit;if(notify)onChange(n);};
   input.oninput=()=>set(Number(input.value));out.textContent=value+unit;return {set};
  };
  let az;
- const chart=svg('svg',{viewBox:'0 0 340 322',role:'img','aria-label':'太陽仰角と視線仰角による空の色分布',style:'display:block;width:100%;max-width:340px;height:auto;align-self:center'});
- const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);root.append(chart);
- const theta=d=>(d+90)*RAD,point=(r,a)=>[170+r*Math.sin(a),161-r*Math.cos(a)],p=(r,a)=>point(r,a).join(' ');
+ const chart=svg('svg',{viewBox:'0 0 380 322',role:'img','aria-label':'太陽仰角と視線仰角による空の色分布',style:'display:block;width:100%;height:auto;touch-action:none'});
+ const cells=svg('g'),guide=svg('g'),hand=svg('g');chart.append(cells,guide,hand);preview.append(chart,figure);root.append(preview);
+ const theta=d=>side*(d+90)*RAD,point=(r,a)=>[170+r*Math.sin(a),161-r*Math.cos(a)],p=(r,a)=>point(r,a).join(' ');
  for(const r of [44,88,132])guide.append(svg('circle',{cx:170,cy:161,r,fill:'none',stroke:'#92a79a','stroke-opacity':'.6','stroke-dasharray':'3 3','stroke-width':'.7'}));
  for(let d=0;d<360;d+=15){const a=d*RAD,[x1,y1]=point(134,a),[x2,y2]=point(140,a);guide.append(svg('line',{x1,y1,x2,y2,stroke:'#819b88'}));if(d%45===0){const [x,y]=point(150,a),v=Math.min(d,360-d)-90;guide.append(svg('text',{x,y:y+3,fill:'#a7bbae','font-size':'10','text-anchor':'middle'},(v>0?'+':'')+v+'°'));}}
  const line=svg('line',{x1:170,y1:161,stroke:'#eac36d','stroke-width':1.5}),marker=svg('circle',{r:4,fill:'#69b9ff',stroke:'#fff','stroke-width':1.2});hand.append(line,marker);
@@ -31,7 +33,6 @@ export function mountSkyPreview(doc,root){
  const legend=make('div',{style:'display:flex;justify-content:space-between;color:#a7bbae;font-size:11px'});legend.append(make('span',{},'中心：地平線 0°'),make('span',{},'外周：天頂 90°'));root.append(legend);
  const updateHand=()=>{const [x,y]=point(138,theta(angle)),[mx,my]=point(132*elevation/90,theta(angle));line.setAttribute('x2',x);line.setAttribute('y2',y);marker.setAttribute('cx',mx);marker.setAttribute('cy',my);renderFigure();};
  function renderFigure(){
-  values.textContent='太陽 '+angle+'°\n視線（上下） '+elevation+'°\n視線（左右） '+azimuth+'°';
   const a=azimuth*RAD,e=elevation*RAD,t=angle*RAD;
   const yaw=(x,y,z)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.sin(a)];
   const rotate=(x,y,z)=>yaw(x,y*Math.cos(e)+z*Math.sin(e),z*Math.cos(e)-y*Math.sin(e));
@@ -52,12 +53,34 @@ export function mountSkyPreview(doc,root){
   if(l>.1)g.append(svg('path',{d:'M'+15*l+' 0 H'+80*l+' M'+(80*l-5)+' -4 L'+80*l+' 0 L'+(80*l-5)+' 4'}));else g.append(svg('circle',{r:3,fill:'#69b9ff'}));nodes.push(g);
   nodes.push(svg('path',{d:Array.from({length:37},(_,i)=>{const q=a*i/36;return (i?'L':'M')+(100+54*Math.sin(q))+' '+(133-54*.342*Math.cos(q));}).join(' '),stroke:'#69cfa0','stroke-width':2,fill:'none'}));figure.replaceChildren(...nodes);
  }
- range('太陽仰角',-90,90,.1,angle,'°',v=>{angle=v;updateHand();});
- range('視線仰角（上下）',0,90,1,elevation,'°',v=>{elevation=v;updateHand();});
+ const solarRange=range('太陽仰角',-90,90,.1,angle,'°',v=>{angle=v;updateHand();});
+ const viewRange=range('視線仰角（上下）',0,90,1,elevation,'°',v=>{elevation=v;updateHand();});
+ // Polar chart coordinates use the same physical values as the sliders.
+ let drag=null;
+ function pointerPosition(event){
+  const matrix=chart.getScreenCTM();if(!matrix)return null;
+  const p=chart.createSVGPoint();p.x=event.clientX;p.y=event.clientY;
+  return p.matrixTransform(matrix.inverse());
+ }
+ function selectPoint(p){
+  const x=p.x-170,y=p.y-161,r=Math.hypot(x,y);
+  elevation=Math.round(Math.min(132,r)/132*90);
+  if(r>2){side=x<0?-1:1;angle=Math.round((Math.atan2(Math.abs(x),-y)/RAD-90)*10)/10;}
+  solarRange.set(angle,false);viewRange.set(elevation,false);updateHand();
+ }
+ chart.addEventListener('pointerdown',event=>{
+  if(drag!==null||event.button!==0)return;
+  const p=pointerPosition(event);if(!p||Math.hypot(p.x-170,p.y-161)>138)return;
+  event.preventDefault();drag=event.pointerId;chart.setPointerCapture(drag);selectPoint(p);
+ });
+ chart.addEventListener('pointermove',event=>{if(event.pointerId!==drag)return;const p=pointerPosition(event);if(p)selectPoint(p);});
+ const endDrag=event=>{if(event.pointerId===drag)drag=null;};
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])chart.addEventListener(type,endDrag);
+
  az=range('相対方位角（左右）',0,180,1,azimuth,'°',v=>{azimuth=v;dirty=true;render();});
  root.append(controls);
  range('観測高度',0,100000,100,height,' m',v=>{height=v;});
- root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'観測高度は入力UIのみ（現行モデルの色には未反映）。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
+ root.append(make('small',{style:'color:#a7bbae;line-height:1.5'},'グラフをタッチ・ドラッグして太陽と視線の上下を操作できます。観測高度は入力UIのみ（現行モデルの色には未反映）。太陽・月の円盤と霧を除く。ゲーム内の時刻・描画には影響しません。'));
  function render(){
   buttons.forEach((b,i)=>{const selected=[0,90,180][i]===azimuth;b.style.background=selected?'#34563e':'#1b2c21';b.setAttribute('aria-pressed',String(selected));});updateHand();
   if(!dirty)return;

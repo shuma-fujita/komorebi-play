@@ -569,7 +569,7 @@ button.panel-add-button{color:var(--g-accent)}
 </section></div></div></div></div><script type="module">
 import {mountEnginePanel} from './engine-panel.js?v=stars-only-v1';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=stars-compare-v1';
-import {mountSkyPreview} from './atmosphere-preview.js?v=half-circle-mock-v10';
+import {mountSkyPreview} from './atmosphere-preview.js?v=half-circle-mock-v11';
 import {mountPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountTestControlsPanel} from './dev-panel-components.js';
 const engine=mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{},getSolarLive:()=>null,mountSkyPreview:(doc,root)=>mountSkyPreview(doc,root,{halfCircle:true})})});

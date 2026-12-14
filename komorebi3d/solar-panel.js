@@ -1,6 +1,6 @@
-import {solarDisplayAt} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/SolarTransfer.js';
-import {sunHaloProfile,SUN_DISC_ANGULAR_RADIUS} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/SunDisplay.js';
-import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/AtmosphereModel.js';
+import {solarDisplayAt} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/SolarTransfer.js';
+import {sunHaloProfile,SUN_DISC_ANGULAR_RADIUS} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/SunDisplay.js';
+import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/AtmosphereModel.js';
 export function mountSolarPanel(doc,root,{getSettings,onChange,getLive=()=>null}){
  const rad=Math.PI/180,clamp=x=>Math.max(0,Math.min(1,x));
  const make=(tag,text,css)=>{const e=doc.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;return e;};

@@ -1,22 +1,22 @@
-import {startVisibilityCapture,stopVisibilityCapture} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/performance-diagnostics.js';
-import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/frame-rate-indicator.js';
+import {startVisibilityCapture,stopVisibilityCapture} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/performance-diagnostics.js';
+import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/graphics/renderer/FrameRateMeter.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/frame-rate-indicator.js';
 
-import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/controller/input/InputManager.js';
-import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/camera/FollowCameraRig.js';
-import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/world/collision/GroundBounds.js';
-import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/world/collision/CollisionWorld2D.js';
-import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/world/core/CharacterMotionCore2D.js';
-import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/maps/map-motion.js';
+import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/controller/input/InputManager.js';
+import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/graphics/camera/FollowCameraRig.js';
+import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/world/collision/GroundBounds.js';
+import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/world/collision/CollisionWorld2D.js';
+import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/world/core/CharacterMotionCore2D.js';
+import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@32670688bb7a89b30abb0f76566146b65d34232b/engine/graphics/renderer/MeshRenderSnapshot.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=camera-near-v1';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-near-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@aa443821014f12fa8becfd4cd1cd9a74704b565f/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=camera-near-v1';
@@ -29,9 +29,9 @@ window.__komorebiModuleStarted=true;
 const visibilityBench=new URLSearchParams(location.search).get('visibilityBench')==='1';
 const visibilityTrial=visibilityBench||new URLSearchParams(location.search).get('visibility')==='ab';
 // Dedicated benchmark storage only; never overwrite normal Play settings.
-const benchKey='komorebi-visibility-bench-v3';
+const benchKey='komorebi-visibility-bench-v5';
 const benchPlan=[{scene:'street',height:5,minutes:720,moving:false},{scene:'overhead',height:100,minutes:720,moving:false},{scene:'evening',height:8,minutes:1020,moving:false},{scene:'moving',height:20,minutes:720,moving:true}].flatMap(p=>['A','B'].map(screen=>({...p,screen})));
-function readBench(){try{const v=JSON.parse(localStorage.getItem(benchKey));if(v?.version===3&&Array.isArray(v.results)&&v.results.length<=benchPlan.length&&v.results.every((r,i)=>r.scene===benchPlan[i].scene&&r.screen===benchPlan[i].screen&&Array.isArray(r.groups)))return v;}catch{}return {version:3,results:[],running:false};}
+function readBench(){try{const v=JSON.parse(localStorage.getItem(benchKey));if(v?.version===5&&Array.isArray(v.results)&&v.results.length<=benchPlan.length&&v.results.every((r,i)=>r.scene===benchPlan[i].scene&&r.screen===benchPlan[i].screen&&Array.isArray(r.groups)))return v;}catch{}return {version:5,results:[],running:false};}
 let benchSaved=visibilityBench?readBench():null;
 const benchNext=()=>benchPlan[benchSaved?.results.length??0]??benchPlan.at(-1);
 const autoResume=visibilityBench&&new URLSearchParams(location.search).get('resume')==='1'&&benchSaved.running&&benchSaved.results.length<benchPlan.length;
@@ -335,7 +335,7 @@ function benchPhase(){
  environment.setMinutes(p.minutes);if(renderMode!==p.screen)throw Error('計測画面不一致');benchCheckpoint('地図生成待機');
 }
 function refreshBenchReport(){
- benchReport={version:3,diagnostic:benchSaved.diagnostic??null,complete:benchSaved.results.length===benchPlan.length,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:45,sampleFrames:60,notes:'One condition per page; no drawing before map ready; old saved A retained; fixed camera path per frame; CPU includes submission; GPU may be unavailable'},results:benchSaved.results};
+ benchReport={version:3,diagnostic:benchSaved.diagnostic??null,complete:benchSaved.results.length===benchPlan.length,conditions:{map:'matsudo/new',backend:'WebGL',engine:'3267068',world:'aa443821014f12fa8becfd4cd1cd9a74704b565f',warmFrames:45,sampleFrames:60,notes:'One condition per page; no drawing before map ready; fresh comparison; fixed camera path per frame; CPU includes submission; GPU may be unavailable'},results:benchSaved.results};
  benchCopy.disabled=!benchSaved.results.length&&!benchSaved.diagnostic;
 }
 function endBench(error){

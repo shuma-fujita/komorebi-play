@@ -2,5 +2,5 @@
   "engine": "017111601ca5a63ab19f97de1f2d9236aa9612ed",
   "forest": "地表面の裏面を80%透過で表示",
   "matsudo": "水面の基本色を明るい水色に変更",
-  "common": "店舗ロゴ紐付け・発光設定の保存と取得をWorld mainに統一"
+  "common": "ロゴ編集・保存はBuilder、設定取得・描画はWorldに責務分離"
 }

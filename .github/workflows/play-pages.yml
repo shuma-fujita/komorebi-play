@@ -51,17 +51,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      # Temporary SP2 comparison: remove this checkout and staging block after adoption.
+      # SP2: preserve the fixed Web Worker / multicore research comparison.
       - uses: actions/checkout@v4
         with:
           ref: 3bd7f80fcbf2aaf20b7dbfff9d540c640b4d78c3
           path: .sp2-comparison
-          persist-credentials: false
-      # SP1: pinned pre-physical-lighting comparison.
-      - uses: actions/checkout@v4
-        with:
-          ref: 26ed9102b77b72705b7edbd9620b2c7dbb5cc0c4
-          path: .sp1-comparison
           persist-credentials: false
       - uses: actions/configure-pages@v5
       - run: |
@@ -70,8 +64,6 @@ jobs:
           # Stage only the historical game, never its repository metadata.
           mkdir -p _site/sp2
           cp -r .sp2-comparison/komorebi3d _site/sp2/
-          mkdir -p _site/sp1
-          cp -r .sp1-comparison/komorebi3d _site/sp1/
           python3 - <<'PY'
           from pathlib import Path
           root = Path('_site/sp2/komorebi3d')
@@ -86,11 +78,6 @@ jobs:
           # Prevent the historical page from deleting origin-wide storage.
           replace('play.js', 'mountLocalStorageManager(document);', '// Origin-wide storage management disabled in SP2 comparison.')
           replace('dev.html', '/commits/main', '/commits/3bd7f80fcbf2aaf20b7dbfff9d540c640b4d78c3')
-          root = Path('_site/sp1/komorebi3d')
-          replace('play-settings.js', 'komorebi-play-test-settings-v1', 'komorebi-play-sp1-test-settings-v1')
-          replace('universe-settings.js', 'komorebi-play-universe-settings-v1', 'komorebi-play-sp1-universe-settings-v1')
-          replace('play.js', 'mountLocalStorageManager(document);', '// Origin-wide storage management disabled in SP1 comparison.')
-          replace('dev.html', '/commits/main', '/commits/26ed9102b77b72705b7edbd9620b2c7dbb5cc0c4')
           PY
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

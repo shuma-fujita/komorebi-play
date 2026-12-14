@@ -75,7 +75,7 @@ assert(product.includes('toggle.setVisible(!open)'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
-assert(product.includes('editor-plugin-host.js?v=host-world-v1'));
+assert.match(product,/https:\/\/shuma-fujita\.github\.io\/komorebi-builder\/komorebi3d\/editor-plugin-host\.js\?v=[\w-]+/);
 console.log('Both comparison views preload shared World logo resources PASS');
 
 const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));

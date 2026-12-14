@@ -28,6 +28,15 @@ import {mountBuilderConnection} from './builder-connection.js?v=camera-near-v1';
 window.__komorebiModuleStarted=true;
 const visibilityBench=new URLSearchParams(location.search).get('visibilityBench')==='1';
 const visibilityTrial=visibilityBench||new URLSearchParams(location.search).get('visibility')==='ab';
+// Dedicated benchmark storage only; never overwrite normal Play settings.
+const benchKey='komorebi-visibility-bench-v3';
+const benchPlan=[{scene:'street',height:5,minutes:720,moving:false},{scene:'overhead',height:100,minutes:720,moving:false},{scene:'evening',height:8,minutes:1020,moving:false},{scene:'moving',height:20,minutes:720,moving:true}].flatMap(p=>['A','B'].map(screen=>({...p,screen})));
+function readBench(){try{const v=JSON.parse(localStorage.getItem(benchKey));if(v?.version===3&&Array.isArray(v.results)&&v.results.length<=benchPlan.length&&v.results.every((r,i)=>r.scene===benchPlan[i].scene&&r.screen===benchPlan[i].screen&&Array.isArray(r.groups)))return v;}catch{}return {version:3,results:[],running:false};}
+let benchSaved=visibilityBench?readBench():null;
+const benchNext=()=>benchPlan[benchSaved?.results.length??0]??benchPlan.at(-1);
+const autoResume=visibilityBench&&new URLSearchParams(location.search).get('resume')==='1'&&benchSaved.running&&benchSaved.results.length<benchPlan.length;
+function saveBench(v){localStorage.setItem(benchKey,JSON.stringify(v));benchSaved=v;}
+
 const trialScreens=()=>({A:{map:'new',engine:'A'},B:{map:'new',engine:'A'}});
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -296,10 +305,10 @@ function frame(t){
  if(visibilityBench)try{advanceBench(t);}catch(error){console.error(error);endBench('計測エラー：'+error.message);}
  requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(visibilityBench&&document.hidden&&bench)endBench('中断：画面を表示して再計測');if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
+document.addEventListener('visibilitychange',()=>{if(visibilityBench&&document.hidden&&bench&&bench.phase!=='done')endBench('中断：画面を表示して再計測');if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
 window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&!sceneProvider&&!suspended)inputManager.resume();});
 const stored=restorePlaySettings(defaults);
-const restored=visibilityTrial?{...stored,worldId:'matsudo',renderMode:'A',mapVisible:false,screens:trialScreens()}:stored;
+const restored=visibilityTrial?{...stored,worldId:'matsudo',renderMode:visibilityBench?benchNext().screen:'A',mapVisible:false,screens:trialScreens()}:stored;
 
 
 // Optional attachment supplies startup information, never starts the game.
@@ -308,21 +317,30 @@ try{
 }catch(error){console.warn('Optional connection unavailable',error);}
 // Sequential full-screen benchmark. The normal game uses its original UI.
 let bench=null,benchStart,benchCopy,benchStatus,benchReport=null;
-const benchPlan=[{scene:'street',height:5,minutes:720,moving:false},{scene:'overhead',height:100,minutes:720,moving:false},{scene:'evening',height:8,minutes:1020,moving:false},{scene:'moving',height:20,minutes:720,moving:true}].flatMap(p=>['A','B'].map(screen=>({...p,screen})));
 function benchCamera(){
- const p=bench?.plan[bench.index]??benchPlan[0],angle=p.moving?(bench?.frames??0)%120/120*Math.PI*2:Math.PI/2;
+ const p=bench?.plan[bench.index]??benchNext(),angle=p.moving?(bench?.frames??0)%60/60*Math.PI*2:Math.PI/2;
  const x=game.x,z=game.z,h=p.height;
  return {eye:[x-12*Math.sin(angle),h+4,z-12*Math.cos(angle)],target:[x,h-(p.scene==='overhead'?35:0),z],up:[0,1,0],fovDegrees:45};
 }
 function benchPhase(){
  const p=bench.plan[bench.index];bench.frames=0;bench.started=0;bench.phase='load';benchStatus.textContent='準備中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
- environment.setMinutes(p.minutes);setMode(p.screen);
+ environment.setMinutes(p.minutes);if(renderMode!==p.screen)throw Error('計測画面不一致');
+}
+function refreshBenchReport(){
+ benchReport={version:3,complete:benchSaved.results.length===benchPlan.length,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:45,sampleFrames:60,notes:'One condition per page; fixed camera path per frame; CPU includes submission; GPU may be unavailable'},results:benchSaved.results};
+ benchCopy.disabled=!benchSaved.results.length;
 }
 function endBench(error){
  if(bench?.phase==='measure')stopVisibilityCapture();
- if(error){benchStatus.textContent=error;benchStart.disabled=false;benchStart.textContent='再計測';bench=null;return;}
- benchReport={version:1,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:90,sampleFrames:120,notes:'Sequential full screen; hidden view retained; CPU includes submission; GPU may be unavailable; fixed camera path per frame'},results:bench.results};
- bench=null;benchStart.textContent='再計測';benchStatus.textContent='計測完了';benchCopy.disabled=false;benchStart.disabled=false;
+ bench=null;benchStart.disabled=false;benchStart.textContent='計測再開';
+ if(error){try{saveBench({...benchSaved,running:false});}catch{}benchStatus.textContent=error+'（保存済み '+benchSaved.results.length+'/8）';}
+ else{benchStatus.textContent='計測完了 8/8';benchStart.textContent='再計測';}
+ refreshBenchReport();
+}
+function nextPage(){
+ // The navigation marker is consumed before starting the next condition.
+ // A browser crash/reload therefore never creates an automatic retry loop.
+ const url=new URL(location.href);url.searchParams.set('resume','1');url.searchParams.set('step',String(benchSaved.results.length));location.replace(url.href);
 }
 function advanceBench(t){
  if(!bench||bench.phase==='starting')return;
@@ -331,21 +349,29 @@ function advanceBench(t){
  if(!slot){endBench('地図読み込み失敗');return;}
  if(bench.phase==='load'){if(!slot.view.ready){if(performance.now()-bench.loadAt>180000)endBench('地図生成タイムアウト');return;}bench.phase='warm';bench.frames=0;return;}
  bench.frames++;
- if(bench.phase==='warm'&&bench.frames>=90){bench.phase='measure';bench.frames=0;bench.started=t;startVisibilityCapture();}
- else if(bench.phase==='measure'&&bench.frames>=120){const groups=stopVisibilityCapture();bench.phase='done';bench.results.push({...p,elapsedMs:t-bench.started,groups});if(!groups.length){endBench('描画ログを取得できませんでした');return;}bench.index++;if(bench.index===bench.plan.length){endBench();return;}bench.loadAt=performance.now();benchPhase();}
- if(bench&&bench.phase!=='load')benchStatus.textContent=(bench.phase==='warm'?'ウォームアップ ':'計測中 ')+(bench.index+1)+' / '+bench.plan.length+'　'+bench.plan[bench.index].scene+' '+bench.plan[bench.index].screen+'　'+bench.frames+'/'+(bench.phase==='warm'?90:120);
+ if(bench.phase==='warm'&&bench.frames>=45){bench.phase='measure';bench.frames=0;bench.started=t;startVisibilityCapture();}
+ else if(bench.phase==='measure'&&bench.frames>=60){const groups=stopVisibilityCapture();bench.phase='done';if(!groups.length){endBench('描画ログを取得できませんでした');return;}const results=[...benchSaved.results,{...p,elapsedMs:t-bench.started,groups}];saveBench({version:3,results,running:results.length<benchPlan.length});refreshBenchReport();if(results.length===benchPlan.length){endBench();return;}bench=null;benchStatus.textContent='保存済み '+results.length+'/8・次の画面へ';for(const screen of ['A','B'])drop(screen);nextPage();return;}
+ if(bench&&bench.phase!=='load')benchStatus.textContent=(bench.phase==='warm'?'ウォームアップ ':'計測中 ')+(bench.index+1)+' / '+bench.plan.length+'　'+bench.plan[bench.index].scene+' '+bench.plan[bench.index].screen+'　'+bench.frames+'/'+(bench.phase==='warm'?45:60);
 }
 function mountVisibilityBench(){
  const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:auto 8px max(12px,env(safe-area-inset-bottom));z-index:2147483647;background:#162f27;color:white;padding:12px;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font:14px system-ui;';
  benchStart=document.createElement('button');benchStart.type='button';benchStart.textContent='計測開始';benchCopy=document.createElement('button');benchCopy.type='button';benchCopy.textContent='結果をコピー';benchCopy.disabled=true;benchStatus=document.createElement('span');benchStatus.textContent='計測できます';
  for(const b of [benchStart,benchCopy]){b.style.cssText='padding:10px 14px;border:1px solid #94b9a7;border-radius:8px;font:inherit;touch-action:manipulation;pointer-events:auto;min-height:44px;cursor:pointer;';}
- const start=()=>{if(bench||benchStart.disabled)return;benchStatus.textContent='計測開始を受け付けました';benchStart.textContent='計測中';benchStart.disabled=true;benchCopy.disabled=true;benchReport=null;bench={plan:benchPlan,index:0,results:[],loadAt:performance.now(),phase:'starting'};requestAnimationFrame(()=>{try{if(bench?.phase==='starting')benchPhase();}catch(error){console.error(error);endBench('開始エラー：'+error.message);}});};
+ const start=()=>{if(bench||benchStart.disabled)return;try{
+  if(benchSaved.results.length===benchPlan.length){saveBench({version:3,results:[],running:true});nextPage();return;}
+  saveBench({...benchSaved,running:true});
+  benchStatus.textContent='計測開始を受け付けました';benchStart.textContent='計測中';benchStart.disabled=true;
+  bench={plan:benchPlan,index:benchSaved.results.length,loadAt:performance.now(),phase:'starting'};
+  requestAnimationFrame(()=>{try{if(bench?.phase==='starting')benchPhase();}catch(error){console.error(error);endBench('開始エラー：'+error.message);}});
+ }catch(error){endBench('保存・開始エラー：'+error.message);}};
  benchStart.addEventListener('click',start);
  // iOS WebView may suppress synthetic click after a touch gesture. Handle
  // the real touch completion as well, with the same disabled/running guard.
  benchStart.addEventListener('touchend',event=>{if(event.cancelable)event.preventDefault();start();},{passive:false});
  benchCopy.onclick=async()=>{if(!benchReport)return;const value=JSON.stringify(benchReport);try{await navigator.clipboard.writeText(value);benchStatus.textContent='コピー済み';}catch{const box=document.createElement('textarea');box.value=value;box.readOnly=true;panel.append(box);box.select();benchStatus.textContent='選択した結果をコピーしてください';}};
  panel.append(benchStart,benchCopy,benchStatus);document.body.append(panel);
+ refreshBenchReport();benchStatus.textContent='保存済み '+benchSaved.results.length+'/8';benchStart.textContent=benchSaved.results.length===8?'再計測':benchSaved.results.length?'計測再開':'計測開始';
+ if(autoResume){const url=new URL(location.href);url.searchParams.delete('resume');history.replaceState(null,'',url.href);requestAnimationFrame(start);}
  // Block unrelated controls in this diagnostic session without changing normal panels.
  for(const el of document.querySelectorAll('button,input,select,textarea'))if(!panel.contains(el))el.disabled=true;
 }

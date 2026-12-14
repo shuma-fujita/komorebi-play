@@ -2,6 +2,15 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=logo-diagnostics-v1';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
+import {placeObjectPoint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@78a1ef52034b26a2f81b53788fa3b95c4da9d3a8/komorebi3d/maps/object-placement.js';
+import {DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@78a1ef52034b26a2f81b53788fa3b95c4da9d3a8/komorebi3d/maps/building-height.js?v=storey-height-20261206';
+import {buildMap} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@78a1ef52034b26a2f81b53788fa3b95c4da9d3a8/komorebi3d/maps/map-builder.js?v=production-share-3';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@78a1ef52034b26a2f81b53788fa3b95c4da9d3a8/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {refreshRemoteLogoBuilding} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@78a1ef52034b26a2f81b53788fa3b95c4da9d3a8/komorebi3d/maps/remote-logo-geometry.js';
+import {subscribeLogoRegistryEntries} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@78a1ef52034b26a2f81b53788fa3b95c4da9d3a8/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
+// Reuse the exact modules already used by the host map and logo controller.
+const worldPreview=Object.freeze({placeObjectPoint,DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight,buildMap,refreshRemoteLogoBuilding,createMapCoordinates,subscribeLogoRegistryEntries});
+
 export function mountBuilderConnection(host){
  const {view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus}=host;
  const pending=new WeakMap();
@@ -26,7 +35,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin.js?v=on-demand-only-v1';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=host-world-v1';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;
@@ -66,7 +75,7 @@ function setPreviewMode(open){
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl).then(module=>{if(restoringLogin)loginResume=module.oauthLoginResume??null;return module;}),
  mount:module=>module.mount({
-  surface:view.surface,view,createMeshGeometry,isVisible:side=>host.isMapWorld()&&visible(side),
+  surface:view.surface,view,createMeshGeometry,worldPreview,isVisible:side=>host.isMapWorld()&&visible(side),
   getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
   getViewport(side){
    const slot=slots[side],state=slot?.view.getMapViewState();

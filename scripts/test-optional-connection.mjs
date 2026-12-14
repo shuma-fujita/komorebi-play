@@ -75,7 +75,7 @@ assert(product.includes('toggle.setVisible(!open)'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
 assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
-assert(product.includes('editor-plugin.js?v=on-demand-only-v1'));
+assert(product.includes('editor-plugin-host.js?v=host-world-v1'));
 console.log('Both comparison views preload shared World logo resources PASS');
 
 const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));
@@ -117,3 +117,7 @@ const invalid=makePreparation('?state=abc&code=xyz',null);assert.equal(await inv
 const offline=makePreparation('?state=abc&code=xyz',resumeFixture,false);assert.equal(await offline.prepare(),null);assert.deepEqual(offline.counts(),{loads:1,disables:1});
 assert(product.includes('if(restoringLogin)loginResume=module.oauthLoginResume??null'));
 console.log('Play-owned startup, synchronous normal path and callback fallback PASS');
+
+assert(product.includes('createMeshGeometry,worldPreview,isVisible'));
+assert(!product.includes('loadLogoRegistryCatalog('));
+console.log('Editor receives host World operations without a second catalog initialization PASS');

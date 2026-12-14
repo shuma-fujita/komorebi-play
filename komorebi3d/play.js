@@ -13,7 +13,7 @@ import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/kom
 import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3b7f23937de28607922a7427170036c6662d07c0/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=ground-back-v1';
 import {createActorGeometry} from './actor-geometry.js';
-import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=solar-controls-v1';
+import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=ground-back-v2';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
 import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3b7f23937de28607922a7427170036c6662d07c0/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';

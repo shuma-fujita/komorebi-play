@@ -1,5 +1,6 @@
+import {startVisibilityCapture,stopVisibilityCapture} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/performance-diagnostics.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@23cd21c99e44cfd41fe56e489eb0d705c83c5659/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/camera/FollowCameraRig.js';
@@ -7,15 +8,15 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@5786e46b7d544fbfe42b3d88ba405d84e97ccac3/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@23cd21c99e44cfd41fe56e489eb0d705c83c5659/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@23cd21c99e44cfd41fe56e489eb0d705c83c5659/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@23cd21c99e44cfd41fe56e489eb0d705c83c5659/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@23cd21c99e44cfd41fe56e489eb0d705c83c5659/komorebi3d/maps/map-motion.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=camera-near-v1';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-near-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@23cd21c99e44cfd41fe56e489eb0d705c83c5659/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@893e0261db83a2378130bd34eced61fabf0a1a39/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=camera-near-v1';
@@ -25,7 +26,8 @@ import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 import {mountBuilderConnection} from './builder-connection.js?v=camera-near-v1';
 window.__komorebiModuleStarted=true;
-const visibilityTrial=new URLSearchParams(location.search).get('visibility')==='ab';
+const visibilityBench=new URLSearchParams(location.search).get('visibilityBench')==='1';
+const visibilityTrial=visibilityBench||new URLSearchParams(location.search).get('visibility')==='ab';
 const trialScreens=()=>({A:{map:'new',engine:'A'},B:{map:'new',engine:'A'}});
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -280,8 +282,8 @@ function frame(t){
    if(scene&&slots[s].view.renderIsolatedScene(scene.camera,scene))frameRates[s].frame(t);else frameRates[s].reset();
   }
  }else{
- if(!document.hidden&&!suspended)update(dt,inputManager.poll());
- const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
+ if(!document.hidden&&!suspended&&!visibilityBench)update(dt,inputManager.poll());
+ const camera=visibilityBench?benchCamera():{...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
  for(const s of ['A','B'])if(visible(s)&&slots[s]){
   if(slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})}))frameRates[s].frame(t);else frameRates[s].reset();
@@ -291,18 +293,59 @@ function frame(t){
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
  if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
+ if(visibilityBench)advanceBench(t);
  requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
 window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&!sceneProvider&&!suspended)inputManager.resume();});
 const stored=restorePlaySettings(defaults);
-const restored=visibilityTrial?{...stored,worldId:'matsudo',renderMode:'A',screens:trialScreens()}:stored;
+const restored=visibilityTrial?{...stored,worldId:'matsudo',renderMode:'A',mapVisible:false,screens:trialScreens()}:stored;
 
 
 // Optional attachment supplies startup information, never starts the game.
 try{
- extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
+ if(!visibilityBench)extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
 }catch(error){console.warn('Optional connection unavailable',error);}
+// Sequential full-screen benchmark. The normal game uses its original UI.
+let bench=null,benchStart,benchCopy,benchStatus,benchReport=null;
+const benchPlan=[{scene:'street',height:5,minutes:720,moving:false},{scene:'overhead',height:100,minutes:720,moving:false},{scene:'evening',height:8,minutes:1020,moving:false},{scene:'moving',height:20,minutes:720,moving:true}].flatMap(p=>['A','B'].map(screen=>({...p,screen})));
+function benchCamera(){
+ const p=bench?.plan[bench.index]??benchPlan[0],angle=p.moving?(bench?.frames??0)%120/120*Math.PI*2:Math.PI/2;
+ const x=game.x,z=game.z,h=p.height;
+ return {eye:[x-12*Math.sin(angle),h+4,z-12*Math.cos(angle)],target:[x,h-(p.scene==='overhead'?35:0),z],up:[0,1,0],fovDegrees:45};
+}
+function benchPhase(){
+ const p=bench.plan[bench.index];bench.frames=0;bench.started=0;bench.phase='load';environment.setMinutes(p.minutes);
+ setMode(p.screen);benchStatus.textContent='準備中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
+}
+function endBench(error){
+ if(bench?.phase==='measure')stopVisibilityCapture();
+ if(error){benchStatus.textContent=error;benchStart.disabled=false;bench=null;return;}
+ benchReport={version:1,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:90,sampleFrames:120,notes:'Sequential full screen; hidden view retained; CPU includes submission; GPU may be unavailable; fixed camera path per frame'},results:bench.results};
+ bench=null;benchStatus.textContent='計測完了';benchCopy.disabled=false;benchStart.disabled=false;
+}
+function advanceBench(t){
+ if(!bench)return;
+ const p=bench.plan[bench.index],slot=slots[p.screen];
+ if(document.hidden){endBench('中断：画面を表示して再計測');return;}
+ if(!slot){endBench('地図読み込み失敗');return;}
+ if(bench.phase==='load'){if(!slot.view.ready){if(performance.now()-bench.loadAt>180000)endBench('地図生成タイムアウト');return;}bench.phase='warm';bench.frames=0;return;}
+ bench.frames++;
+ if(bench.phase==='warm'&&bench.frames>=90){bench.phase='measure';bench.frames=0;bench.started=t;startVisibilityCapture();}
+ else if(bench.phase==='measure'&&bench.frames>=120){const groups=stopVisibilityCapture();bench.phase='done';bench.results.push({...p,elapsedMs:t-bench.started,groups});if(!groups.length){endBench('描画ログを取得できませんでした');return;}bench.index++;if(bench.index===bench.plan.length){endBench();return;}bench.loadAt=performance.now();benchPhase();}
+ if(bench&&bench.phase!=='load')benchStatus.textContent='計測中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
+}
+function mountVisibilityBench(){
+ const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:auto 8px max(12px,env(safe-area-inset-bottom));z-index:2147483647;background:#162f27;color:white;padding:12px;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font:14px system-ui;';
+ benchStart=document.createElement('button');benchStart.textContent='計測開始';benchCopy=document.createElement('button');benchCopy.textContent='結果をコピー';benchCopy.disabled=true;benchStatus=document.createElement('span');benchStatus.textContent='計測できます';
+ for(const b of [benchStart,benchCopy]){b.style.cssText='padding:10px 14px;border:1px solid #94b9a7;border-radius:8px;font:inherit;';for(const ev of ['pointerdown','pointerup','touchstart','touchend'])b.addEventListener(ev,e=>e.stopPropagation());}
+ benchStart.onclick=()=>{if(bench)return;benchStart.disabled=true;benchCopy.disabled=true;bench={plan:benchPlan,index:0,results:[],loadAt:performance.now()};benchPhase();};
+ benchCopy.onclick=async()=>{if(!benchReport)return;const value=JSON.stringify(benchReport);try{await navigator.clipboard.writeText(value);benchStatus.textContent='コピー済み';}catch{const box=document.createElement('textarea');box.value=value;box.readOnly=true;panel.append(box);box.select();benchStatus.textContent='選択した結果をコピーしてください';}};
+ panel.append(benchStart,benchCopy,benchStatus);document.body.append(panel);
+ // Block unrelated controls in this diagnostic session without changing normal panels.
+ for(const el of document.querySelectorAll('button,input,select,textarea'))if(!panel.contains(el))el.disabled=true;
+}
+if(visibilityBench)mountVisibilityBench();
 function startGame(resume=null){
  if(resume){suspended=true;syncInput();restoreGameState(resume,restored);}
  else{suspended=false;setWorld(restored.worldId,{restored});syncInput();}

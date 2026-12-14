@@ -226,10 +226,10 @@ function sync(){
   const key=[activeWorld,source,config.engine,visibilityMode].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,visibilityMode,legacyFog:false,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
+  const instance=createWorldView({canvas,environment,visibilityMode,legacyFog:false,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(visibilityBench&&!message.startsWith('Registry ')){slots[s].mapStatus=message;if(bench?.phase==='load'&&performance.now()-(bench.lastCheckpoint??0)>1000){bench.lastCheckpoint=performance.now();try{benchCheckpoint('地図生成中');}catch(error){endBench('保存エラー：'+error.message);}}}if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
-  slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
-  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
+  slots[s]={key,view:instance,source,loadStarted:performance.now(),mapStatus:'読み込み開始',tileId:activeWorld==='free'?'-6_-4':'0_0'};
+  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){slots[s].loadedAt=performance.now();extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);if(visibilityBench&&bench)endBench('地図読み込み失敗：'+error.message);drop(s);}});
  }
 }
 function setWorld(name,{restored=null}={}){
@@ -295,6 +295,8 @@ function frame(t){
  const camera=visibilityBench?benchCamera():{...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
  const objects=activeWorld==='forest'?[item('avatar',actors.avatar,[game.x,characterY,game.z],game.angle),...(npcManager.primaryDrawn?[item('hamster',actors.hamster,[sim.hamsterNpc.drawX,0,sim.hamsterNpc.drawZ],sim.hamsterNpc.drawYaw)]:[]),...npcManager.drawCandidates.map(a=>item('npc:'+a.id,actors.hamsterLite,[a.drawX,0,a.drawZ],a.drawYaw))]:[item('ghost-helicopter',actors['ghost-helicopter'],[game.x,flightAltitude,game.z],game.angle)];
  for(const s of ['A','B'])if(visible(s)&&slots[s]){
+  if(visibilityBench&&(!bench||bench.phase==='starting'||bench.phase==='load'||!slots[s].view.ready))continue;
+  if(visibilityBench&&bench.phase==='initial'&&!bench.firstDrawStarted){bench.firstDrawStarted=performance.now();benchCheckpoint('FAST/通常 初回描画開始');}
   if(slots[s].view.render(camera,{focus:{x:game.x,y:flightAltitude,z:game.z},flightAltitude,protectedSphere:activeWorld==='forest'?null:{center:[camera.target[0],flightAltitude+1.65,camera.target[2]],radius:2.5,clearance:.5},objects,forestVisibility:name=>({opacity:wallOpacity(name),visible:!hiddenPart(name)})}))frameRates[s].frame(t);else frameRates[s].reset();
  }
  extension?.frame();
@@ -322,16 +324,23 @@ function benchCamera(){
  const x=game.x,z=game.z,h=p.height;
  return {eye:[x-12*Math.sin(angle),h+4,z-12*Math.cos(angle)],target:[x,h-(p.scene==='overhead'?35:0),z],up:[0,1,0],fovDegrees:45};
 }
+function benchCheckpoint(stage){
+ if(!bench)return;
+ const p=bench.plan[bench.index],slot=slots[p.screen];
+ const diagnostic={stage,scene:p.scene,screen:p.screen,elapsedMs:Math.round(performance.now()-bench.loadAt),mapStatus:slot?.mapStatus??null,loadMs:slot?.loadedAt?Math.round(slot.loadedAt-slot.loadStarted):null,firstDrawMs:bench.firstDrawMs??null,frames:bench.frames??0,at:new Date().toISOString()};
+ saveBench({...benchSaved,diagnostic});
+}
 function benchPhase(){
  const p=bench.plan[bench.index];bench.frames=0;bench.started=0;bench.phase='load';benchStatus.textContent='準備中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
- environment.setMinutes(p.minutes);if(renderMode!==p.screen)throw Error('計測画面不一致');
+ environment.setMinutes(p.minutes);if(renderMode!==p.screen)throw Error('計測画面不一致');benchCheckpoint('地図生成待機');
 }
 function refreshBenchReport(){
- benchReport={version:3,complete:benchSaved.results.length===benchPlan.length,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:45,sampleFrames:60,notes:'One condition per page; fixed camera path per frame; CPU includes submission; GPU may be unavailable'},results:benchSaved.results};
- benchCopy.disabled=!benchSaved.results.length;
+ benchReport={version:3,diagnostic:benchSaved.diagnostic??null,complete:benchSaved.results.length===benchPlan.length,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:45,sampleFrames:60,notes:'One condition per page; no drawing before map ready; old saved A retained; fixed camera path per frame; CPU includes submission; GPU may be unavailable'},results:benchSaved.results};
+ benchCopy.disabled=!benchSaved.results.length&&!benchSaved.diagnostic;
 }
 function endBench(error){
  if(bench?.phase==='measure')stopVisibilityCapture();
+ if(error&&bench)try{benchCheckpoint(error);}catch{}
  bench=null;benchStart.disabled=false;benchStart.textContent='計測再開';
  if(error){try{saveBench({...benchSaved,running:false});}catch{}benchStatus.textContent=error+'（保存済み '+benchSaved.results.length+'/8）';}
  else{benchStatus.textContent='計測完了 8/8';benchStart.textContent='再計測';}
@@ -347,10 +356,11 @@ function advanceBench(t){
  const p=bench.plan[bench.index],slot=slots[p.screen];
  if(document.hidden){endBench('中断：画面を表示して再計測');return;}
  if(!slot){endBench('地図読み込み失敗');return;}
- if(bench.phase==='load'){if(!slot.view.ready){if(performance.now()-bench.loadAt>180000)endBench('地図生成タイムアウト');return;}bench.phase='warm';bench.frames=0;return;}
+ if(bench.phase==='load'){if(!slot.view.ready){if(performance.now()-bench.loadAt>180000)endBench('地図生成タイムアウト');return;}bench.phase='initial';bench.frames=0;benchCheckpoint('地図生成完了・初回描画待機');return;}
+ if(bench.phase==='initial'){bench.firstDrawMs=bench.firstDrawStarted?Math.round(performance.now()-bench.firstDrawStarted):null;bench.phase='warm';bench.frames=0;benchCheckpoint('初回描画完了');return;}
  bench.frames++;
- if(bench.phase==='warm'&&bench.frames>=45){bench.phase='measure';bench.frames=0;bench.started=t;startVisibilityCapture();}
- else if(bench.phase==='measure'&&bench.frames>=60){const groups=stopVisibilityCapture();bench.phase='done';if(!groups.length){endBench('描画ログを取得できませんでした');return;}const results=[...benchSaved.results,{...p,elapsedMs:t-bench.started,groups}];saveBench({version:3,results,running:results.length<benchPlan.length});refreshBenchReport();if(results.length===benchPlan.length){endBench();return;}bench=null;benchStatus.textContent='保存済み '+results.length+'/8・次の画面へ';for(const screen of ['A','B'])drop(screen);nextPage();return;}
+ if(bench.phase==='warm'&&bench.frames>=45){bench.phase='measure';bench.frames=0;bench.started=t;benchCheckpoint('計測開始');startVisibilityCapture();}
+ else if(bench.phase==='measure'&&bench.frames>=60){const groups=stopVisibilityCapture();bench.phase='done';if(!groups.length){endBench('描画ログを取得できませんでした');return;}const results=[...benchSaved.results,{...p,elapsedMs:t-bench.started,loadMs:slot.loadedAt?Math.round(slot.loadedAt-slot.loadStarted):null,firstDrawMs:bench.firstDrawMs,groups}];saveBench({version:3,results,running:results.length<benchPlan.length,diagnostic:{stage:'条件完了',screen:p.screen,scene:p.scene}});refreshBenchReport();if(results.length===benchPlan.length){endBench();return;}bench=null;benchStatus.textContent='保存済み '+results.length+'/8・次の画面へ';for(const screen of ['A','B'])drop(screen);nextPage();return;}
  if(bench&&bench.phase!=='load')benchStatus.textContent=(bench.phase==='warm'?'ウォームアップ ':'計測中 ')+(bench.index+1)+' / '+bench.plan.length+'　'+bench.plan[bench.index].scene+' '+bench.plan[bench.index].screen+'　'+bench.frames+'/'+(bench.phase==='warm'?45:60);
 }
 function mountVisibilityBench(){
@@ -370,7 +380,7 @@ function mountVisibilityBench(){
  benchStart.addEventListener('touchend',event=>{if(event.cancelable)event.preventDefault();start();},{passive:false});
  benchCopy.onclick=async()=>{if(!benchReport)return;const value=JSON.stringify(benchReport);try{await navigator.clipboard.writeText(value);benchStatus.textContent='コピー済み';}catch{const box=document.createElement('textarea');box.value=value;box.readOnly=true;panel.append(box);box.select();benchStatus.textContent='選択した結果をコピーしてください';}};
  panel.append(benchStart,benchCopy,benchStatus);document.body.append(panel);
- refreshBenchReport();benchStatus.textContent='保存済み '+benchSaved.results.length+'/8';benchStart.textContent=benchSaved.results.length===8?'再計測':benchSaved.results.length?'計測再開':'計測開始';
+ refreshBenchReport();benchStatus.textContent='保存済み '+benchSaved.results.length+'/8'+(benchSaved.diagnostic?'・前回：'+benchSaved.diagnostic.stage:'');benchStart.textContent=benchSaved.results.length===8?'再計測':benchSaved.results.length?'計測再開':'計測開始';
  if(autoResume){const url=new URL(location.href);url.searchParams.delete('resume');history.replaceState(null,'',url.href);requestAnimationFrame(start);}
  // Block unrelated controls in this diagnostic session without changing normal panels.
  for(const el of document.querySelectorAll('button,input,select,textarea'))if(!panel.contains(el))el.disabled=true;

@@ -291,12 +291,12 @@ function frame(t){
  extension?.frame();
  }
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
- }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
+ }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);if(visibilityBench&&bench)endBench('描画エラー：'+error.message);}
  if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
- if(visibilityBench)advanceBench(t);
+ if(visibilityBench)try{advanceBench(t);}catch(error){console.error(error);endBench('計測エラー：'+error.message);}
  requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
+document.addEventListener('visibilitychange',()=>{if(visibilityBench&&document.hidden&&bench)endBench('中断：画面を表示して再計測');if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
 window.addEventListener('blur',()=>inputManager.pause());window.addEventListener('focus',()=>{if(!document.hidden&&!sceneProvider&&!suspended)inputManager.resume();});
 const stored=restorePlaySettings(defaults);
 const restored=visibilityTrial?{...stored,worldId:'matsudo',renderMode:'A',mapVisible:false,screens:trialScreens()}:stored;
@@ -315,17 +315,17 @@ function benchCamera(){
  return {eye:[x-12*Math.sin(angle),h+4,z-12*Math.cos(angle)],target:[x,h-(p.scene==='overhead'?35:0),z],up:[0,1,0],fovDegrees:45};
 }
 function benchPhase(){
- const p=bench.plan[bench.index];bench.frames=0;bench.started=0;bench.phase='load';environment.setMinutes(p.minutes);
- setMode(p.screen);benchStatus.textContent='準備中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
+ const p=bench.plan[bench.index];bench.frames=0;bench.started=0;bench.phase='load';benchStatus.textContent='準備中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
+ environment.setMinutes(p.minutes);setMode(p.screen);
 }
 function endBench(error){
  if(bench?.phase==='measure')stopVisibilityCapture();
- if(error){benchStatus.textContent=error;benchStart.disabled=false;bench=null;return;}
+ if(error){benchStatus.textContent=error;benchStart.disabled=false;benchStart.textContent='再計測';bench=null;return;}
  benchReport={version:1,conditions:{map:'matsudo/new',backend:'WebGL',engine:'5786e46',world:'893e0261db83a2378130bd34eced61fabf0a1a39',warmFrames:90,sampleFrames:120,notes:'Sequential full screen; hidden view retained; CPU includes submission; GPU may be unavailable; fixed camera path per frame'},results:bench.results};
- bench=null;benchStatus.textContent='計測完了';benchCopy.disabled=false;benchStart.disabled=false;
+ bench=null;benchStart.textContent='再計測';benchStatus.textContent='計測完了';benchCopy.disabled=false;benchStart.disabled=false;
 }
 function advanceBench(t){
- if(!bench)return;
+ if(!bench||bench.phase==='starting')return;
  const p=bench.plan[bench.index],slot=slots[p.screen];
  if(document.hidden){endBench('中断：画面を表示して再計測');return;}
  if(!slot){endBench('地図読み込み失敗');return;}
@@ -333,19 +333,23 @@ function advanceBench(t){
  bench.frames++;
  if(bench.phase==='warm'&&bench.frames>=90){bench.phase='measure';bench.frames=0;bench.started=t;startVisibilityCapture();}
  else if(bench.phase==='measure'&&bench.frames>=120){const groups=stopVisibilityCapture();bench.phase='done';bench.results.push({...p,elapsedMs:t-bench.started,groups});if(!groups.length){endBench('描画ログを取得できませんでした');return;}bench.index++;if(bench.index===bench.plan.length){endBench();return;}bench.loadAt=performance.now();benchPhase();}
- if(bench&&bench.phase!=='load')benchStatus.textContent='計測中 '+(bench.index+1)+' / '+bench.plan.length+'　'+p.scene+' '+p.screen;
+ if(bench&&bench.phase!=='load')benchStatus.textContent=(bench.phase==='warm'?'ウォームアップ ':'計測中 ')+(bench.index+1)+' / '+bench.plan.length+'　'+bench.plan[bench.index].scene+' '+bench.plan[bench.index].screen+'　'+bench.frames+'/'+(bench.phase==='warm'?90:120);
 }
 function mountVisibilityBench(){
  const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:auto 8px max(12px,env(safe-area-inset-bottom));z-index:2147483647;background:#162f27;color:white;padding:12px;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font:14px system-ui;';
- benchStart=document.createElement('button');benchStart.textContent='計測開始';benchCopy=document.createElement('button');benchCopy.textContent='結果をコピー';benchCopy.disabled=true;benchStatus=document.createElement('span');benchStatus.textContent='計測できます';
- for(const b of [benchStart,benchCopy]){b.style.cssText='padding:10px 14px;border:1px solid #94b9a7;border-radius:8px;font:inherit;';for(const ev of ['pointerdown','pointerup','touchstart','touchend'])b.addEventListener(ev,e=>e.stopPropagation());}
- benchStart.onclick=()=>{if(bench)return;benchStart.disabled=true;benchCopy.disabled=true;bench={plan:benchPlan,index:0,results:[],loadAt:performance.now()};benchPhase();};
+ benchStart=document.createElement('button');benchStart.type='button';benchStart.textContent='計測開始';benchCopy=document.createElement('button');benchCopy.type='button';benchCopy.textContent='結果をコピー';benchCopy.disabled=true;benchStatus=document.createElement('span');benchStatus.textContent='計測できます';
+ for(const b of [benchStart,benchCopy]){b.style.cssText='padding:10px 14px;border:1px solid #94b9a7;border-radius:8px;font:inherit;touch-action:manipulation;pointer-events:auto;min-height:44px;cursor:pointer;';}
+ const start=()=>{if(bench||benchStart.disabled)return;benchStatus.textContent='計測開始を受け付けました';benchStart.textContent='計測中';benchStart.disabled=true;benchCopy.disabled=true;benchReport=null;bench={plan:benchPlan,index:0,results:[],loadAt:performance.now(),phase:'starting'};requestAnimationFrame(()=>{try{if(bench?.phase==='starting')benchPhase();}catch(error){console.error(error);endBench('開始エラー：'+error.message);}});};
+ benchStart.addEventListener('click',start);
+ // iOS WebView may suppress synthetic click after a touch gesture. Handle
+ // the real touch completion as well, with the same disabled/running guard.
+ benchStart.addEventListener('touchend',event=>{if(event.cancelable)event.preventDefault();start();},{passive:false});
  benchCopy.onclick=async()=>{if(!benchReport)return;const value=JSON.stringify(benchReport);try{await navigator.clipboard.writeText(value);benchStatus.textContent='コピー済み';}catch{const box=document.createElement('textarea');box.value=value;box.readOnly=true;panel.append(box);box.select();benchStatus.textContent='選択した結果をコピーしてください';}};
  panel.append(benchStart,benchCopy,benchStatus);document.body.append(panel);
  // Block unrelated controls in this diagnostic session without changing normal panels.
  for(const el of document.querySelectorAll('button,input,select,textarea'))if(!panel.contains(el))el.disabled=true;
 }
-if(visibilityBench)mountVisibilityBench();
+if(visibilityBench){mountVisibilityBench();window.addEventListener('error',event=>{if(bench)endBench('実行エラー：'+(event.message||'不明'));});window.addEventListener('unhandledrejection',event=>{if(bench)endBench('実行エラー：'+String(event.reason?.message??event.reason));});}
 function startGame(resume=null){
  if(resume){suspended=true;syncInput();restoreGameState(resume,restored);}
  else{suspended=false;setWorld(restored.worldId,{restored});syncInput();}

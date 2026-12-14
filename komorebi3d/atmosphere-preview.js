@@ -1,5 +1,5 @@
 // Shared atmosphere preview and product sky-fusion data source. Preview controls do not write the game clock or settings.
-import {loadSkyFusionData,fusedSkyDisplay,skyFusionFrame,skyFusionAmbient} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@7270ed3144f5e687e8c2713780fdd4704e59d76e/engine/graphics/renderer/SkyFusion.js';
+import {loadSkyFusionData,fusedSkyDisplay,skyFusionFrame,skyFusionAmbient} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@057cadb0edf30748a46fbd788f7c2bde0895dc82/engine/graphics/renderer/SkyFusion.js';
 let fusionData=null;
 const fusionReady=loadSkyFusionData().then(data=>{fusionData=data;return true;}).catch(error=>{console.warn('Sky fusion unavailable',error);return false;});
 export async function prepareFusionFrame(){return await fusionReady?sun=>skyFusionFrame(fusionData,sun):null;}

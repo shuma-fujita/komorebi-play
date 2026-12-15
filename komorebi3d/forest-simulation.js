@@ -47,7 +47,7 @@ let collisionSystem=new CollisionWorld2D({
 let core=new CharacterMotionCore2D({
  ground:groundSystem,collision:collisionSystem,
  initialState:{x:0,z:4.5,angle:.55,spin:0},
- tapRadians:.14,spinRadiansPerFrame:.025,moveUnitsPerFrame:40/3.6/60,deadzone:.06
+ tapRadians:.14,spinRadiansPerFrame:.025,moveUnitsPerFrame:80/3.6/60,deadzone:.06
 });
 
 const npcCollisionWorld=new CollisionWorld2D({

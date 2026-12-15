@@ -118,7 +118,7 @@ function update(dt,commands){
  // Undo Core's actor-relative basis so travel stays camera-relative while turning.
  const facing=core.getState().angle,co=Math.cos(facing),si=Math.sin(facing);
  if(mapMotion){
-  const speed=.095*dt*5,horizontal=Math.hypot(worldX,worldZ)>.06;
+  const speed=150/3.6/60*dt,horizontal=Math.hypot(worldX,worldZ)>.06;
   const next=mapMotion.move({east:horizontal?worldX*speed:0,south:horizontal?worldZ*speed:0,up:Math.sin(pitch)*stickY*speed});
   core.teleport(next.x,next.z);flightAltitude=next.height;
  }else core.update(dt,{x:worldX*co-worldZ*si,y:worldX*si+worldZ*co});

@@ -573,7 +573,7 @@ import {mountEnginePanel} from './engine-panel.js?v=stars-only-v1';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=camera-near-v1';
 import {mountSkyGlobePreview} from './atmosphere-preview.js?v=camera-near-v1';
 import {mountPanelLayoutEditor} from './dev-panel-layout.js';
-import {mountTestControlsPanel} from './dev-panel-components.js';
+import {mountTestControlsPanel} from './dev-panel-components.js?v=tenant-toggle-20261216';
 const engine=mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>mountAtmosphereTabs(doc,panel,clock,{universe:{},getSolarLive:()=>null,mountSkyPreview:mountSkyGlobePreview})});
 const panel=document.querySelector('[data-panel-id="engine"]');
 const slots=Object.fromEntries(['top','left','right','bottom'].map(name=>[name,document.querySelector('[data-panel-slot="'+name+'"]')]));

@@ -1,5 +1,5 @@
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@21229e5e18a7b526bfa8c1306e0c20489e7ad6f9/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/camera/FollowCameraRig.js';
@@ -7,23 +7,23 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5/komorebi3d/maps/map-motion.js';
-import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=tenant-wall-selection-20261217';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@21229e5e18a7b526bfa8c1306e0c20489e7ad6f9/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@21229e5e18a7b526bfa8c1306e0c20489e7ad6f9/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@21229e5e18a7b526bfa8c1306e0c20489e7ad6f9/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@21229e5e18a7b526bfa8c1306e0c20489e7ad6f9/komorebi3d/maps/map-motion.js';
+import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=tenant-diagnostic-20261217';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-near-v1';
-import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js?v=tenant-wall-selection-20261217';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5/komorebi3d/local-storage-panel.js';
+import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js?v=tenant-diagnostic-20261217';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@21229e5e18a7b526bfa8c1306e0c20489e7ad6f9/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
-import {mountAtmosphereTabs} from './atmosphere-panel.js?v=tenant-wall-selection-20261217';
+import {mountAtmosphereTabs} from './atmosphere-panel.js?v=tenant-diagnostic-20261217';
 import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v=camera-near-v1';
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=tenant-wall-selection-20261217';
+import {mountBuilderConnection} from './builder-connection.js?v=tenant-diagnostic-20261217';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -216,7 +216,7 @@ function sync(){
   const instance=createWorldView({canvas,environment,legacyFog:false,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
-  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine,tenantFacades}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
+  instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine,tenantFacades,tenantDiagnosticKey:new URLSearchParams(location.search).get('tenantDebug')}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
  }
 }
 function setWorld(name,{restored=null}={}){

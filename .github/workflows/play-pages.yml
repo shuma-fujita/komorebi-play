@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: shuma-fujita/komorebi-world
-          ref: ad55000bb05cc9cfb311e0814da5f2c9de285daf
+          ref: a0fcc86d7b68f9daeda99d88c0d25a1ab4ad70a5
           path: .world-ci
           persist-credentials: false
       - uses: actions/checkout@v4

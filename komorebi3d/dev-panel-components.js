@@ -226,7 +226,7 @@ export function mountTestControlsPanel(root,api){
    debugButton.setAttribute('aria-pressed',String(Boolean(s.labelDebugVisible)));
    debugButton.classList.toggle('selected',Boolean(s.labelDebugVisible));
   }
-  for(const input of root.querySelectorAll('input[name="tenant-facades"]'))input.checked=input.value===(typeof s.tenantFacades==='string'?s.tenantFacades:s.tenantFacades?'on':'off');
+  for(const input of root.querySelectorAll('input[name="tenant-facades"]'))input.checked=input.value===(s.tenantFacades??'off');
   renderScreenSettingsUI(root,s);
   for(const button of root.querySelectorAll('[data-world]')){
    const selected=(s.worldId||'forest')===button.dataset.world;
@@ -254,7 +254,7 @@ export function mountTestControlsPanel(root,api){
   const setting=input.closest('[data-setting]')?.dataset.setting;
   if(screen&&setting)act('setScreenConfig',{screen,setting,value:input.value});
  });
- for(const input of root.querySelectorAll('input[name="tenant-facades"]'))bind(input,'change',()=>{if(input.checked)act('setTenantFacades',input.value==='on'?true:input.value==='off'&&typeof readState().tenantFacades==='boolean'?false:input.value);});
+ for(const input of root.querySelectorAll('input[name="tenant-facades"]'))bind(input,'change',()=>{if(input.checked)act('setTenantFacades',input.value);});
  bind(find('npc-render-limit'),'input',e=>act('setNpcRenderLimit',e.currentTarget.value));
  bind(find('npc-render-distance'),'input',e=>act('setNpcRenderDistance',e.currentTarget.value));
  for(const button of root.querySelectorAll('[data-step-target]')){

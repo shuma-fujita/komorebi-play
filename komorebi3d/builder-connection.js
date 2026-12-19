@@ -41,7 +41,7 @@ const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('bui
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){
  const g=value?.game,e=value?.editor;
- return g?.world==='play'&&['matsudo','free'].includes(g.worldId)&&['A','B'].includes(g.screen)&&['A','B','compare'].includes(g.renderMode)&&['old','new'].includes(g.source)&&g.tile===(g.worldId==='free'?'-6_-4':'0_0')&&e?.mapSource===g.source&&e?.screen===g.screen&&[g.x,g.z,g.altitude,g.yaw,g.pitch,g.zoom].every(Number.isFinite)&&g.zoom>0&&['A','B'].every(side=>['old','new'].includes(g.screens?.[side]?.map)&&['A','B'].includes(g.screens?.[side]?.engine))&&(g.worldId==='free'?g.source==='old':g.screens[g.screen].map===g.source);
+ return g?.world==='play'&&['matsudo','free'].includes(g.worldId)&&['A','B'].includes(g.screen)&&['A','B','compare'].includes(g.renderMode)&&['old','new'].includes(g.source)&&g.tile===(g.worldId==='free'?'-6_-4':'0_0')&&e?.mapSource===g.source&&e?.screen===g.screen&&[g.x,g.z,g.altitude,g.yaw,g.pitch,g.zoom].every(Number.isFinite)&&g.zoom>0&&['A','B'].every(side=>['old','new'].includes(g.screens?.[side]?.map)&&['A','B'].includes(g.screens?.[side]?.engine))&&g.screens[g.screen].map===g.source;
 }
 function restoreLoginFrame(){
  if(!restoringLogin||!loginResume||!optional.current)return;

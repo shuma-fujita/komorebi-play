@@ -209,7 +209,7 @@ function sync(){
  view.setRenderMode(renderMode);
  for(const s of ['A','B']){
   if(!visible(s)){frameRates[s].reset();continue;}
-  const config=screenConfigs[s],source=activeWorld==='free'?'old':config.map;
+  const config=screenConfigs[s],source=config.map;
   const key=[activeWorld,source,config.engine,activeWorld!=='forest'&&tenantFacades].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);

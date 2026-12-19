@@ -2,12 +2,12 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=logo-diagnostics-v1';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
-import {placeObjectPoint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@cf7eac54489480d70f2b7a63e6eac33a79fbd8e9/komorebi3d/maps/object-placement.js';
-import {DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@cf7eac54489480d70f2b7a63e6eac33a79fbd8e9/komorebi3d/maps/building-height.js?v=storey-height-20261206';
-import {buildMap} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@cf7eac54489480d70f2b7a63e6eac33a79fbd8e9/komorebi3d/maps/map-builder.js?v=production-share-3';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@cf7eac54489480d70f2b7a63e6eac33a79fbd8e9/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {refreshRemoteLogoBuilding} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@cf7eac54489480d70f2b7a63e6eac33a79fbd8e9/komorebi3d/maps/remote-logo-geometry.js';
-import {subscribeLogoRegistryEntries} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@cf7eac54489480d70f2b7a63e6eac33a79fbd8e9/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
+import {placeObjectPoint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2afb45351fd543be03e9940d38bb53f1664c3455/komorebi3d/maps/object-placement.js';
+import {DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2afb45351fd543be03e9940d38bb53f1664c3455/komorebi3d/maps/building-height.js?v=storey-height-20261206';
+import {buildMap} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2afb45351fd543be03e9940d38bb53f1664c3455/komorebi3d/maps/map-builder.js?v=production-share-3';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2afb45351fd543be03e9940d38bb53f1664c3455/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {refreshRemoteLogoBuilding} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2afb45351fd543be03e9940d38bb53f1664c3455/komorebi3d/maps/remote-logo-geometry.js';
+import {subscribeLogoRegistryEntries} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@2afb45351fd543be03e9940d38bb53f1664c3455/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
 // Reuse the exact modules already used by the host map and logo controller.
 const worldPreview=Object.freeze({placeObjectPoint,DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight,buildMap,refreshRemoteLogoBuilding,createMapCoordinates,subscribeLogoRegistryEntries});
 
@@ -24,12 +24,12 @@ function applySlotChange(slot,request){
  if(!state.ready)return {applied:false,reason:'地図生成完了後に反映します'};
  const next=request.resolve(state);
  if('applied' in next)return next;
- return slot.view.updateElement({source:request.source,tileId:request.tileId,type:request.type,id:request.id,tags:next.tags,version:next.version});
+ return slot.view.updateElement({source:slot.source,tileId:slot.tileId,type:request.type,id:request.id,tags:next.tags,version:next.version});
 }
 function applyElementChange(request){
  let applied=false,reason='新2kmの再読み込み時に反映します',deferred=false;
  for(const slot of Object.values(slots)){
-  if(!slot||slot.source!==request.source||slot.tileId!==request.tileId)continue;
+  if(!slot||(request.source!=null&&slot.source!==request.source)||(request.tileId!=null&&slot.tileId!==request.tileId))continue;
   if(!slot.view.ready){pendingFor(slot).set(request.type+'/'+request.id,request);deferred=true;continue;}
   const result=applySlotChange(slot,request);if(result.applied)applied=true;else reason=result.reason;
  }

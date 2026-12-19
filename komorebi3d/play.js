@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=facade-ratio-20261217';
+import {mountBuilderConnection} from './builder-connection.js?v=osm-persistent-login-20261219';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));

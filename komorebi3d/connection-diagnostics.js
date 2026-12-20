@@ -17,6 +17,7 @@ export function createConnectionDiagnostics(publish){
     const describe=(name,p)=>[name+' '+p.key,'候補: '+list(p.candidates),'反映済: '+list(p.applied),'看板: '+list(p.faces),'テナント: '+p.tenants.map(t=>t.name+' ('+t.id+' / level '+(t.level??'?')+')').join(', ')];
     logoReport=['【ロゴ診断】','通常マップ: 反映済 '+list(e.map?.applied),'待機 '+list(e.map?.pending),'看板 '+list(e.map?.faces),'画像失敗 A: '+list(e.resources?.A)+' / B: '+list(e.resources?.B),...describe('プレビューA',e.before),...describe('プレビューB',e.after)];
    }
+   else if(e.event==='floor-editor-error'){recent.push('平面図 '+(e.side??'')+' '+e.stage+' : '+e.message);if(recent.length>8)recent.shift();}
    else if(e.event==='draw'){const s=e.stats||{};draw[e.side]='表示 '+(s.shown??'?')+' / 画面内 '+(s.inView??'?')+' / 候補 '+(s.inRange??'?')+' / 非表示 '+Boolean(e.hidden);}
    else {recent.push(e.event+(e.zone?' '+e.zone:'')+(e.side?' '+e.side:'')+('tracked'in e?' tracked='+e.tracked:'')+('blocked'in e?' blocked='+e.blocked:'')+(Number.isFinite(e.distance)?' 移動='+e.distance.toFixed(1)+'px':'')+('hidden'in e?' hidden='+e.hidden:''));if(recent.length>8)recent.shift();}
    flush();

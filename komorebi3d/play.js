@@ -264,6 +264,7 @@ mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
  function updateItoDiagnostic(){
   itoDiagnostic.hidden=activeWorld!=='matsudo';
   if(itoDiagnostic.hidden)return;
+  if(!itoSourceStarted){itoSourceStarted=true;void inspectItoSources();}
   const short=id=>id.replace('registry:itoyokado.co.jp:','').replace('wikidata:','');
   const list=ids=>ids?.length?ids.map(short).join(', '):'なし';
   const lines=['【一時調査：イトーヨーカドー】'];
@@ -277,7 +278,27 @@ mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
     if(d)lines.push('待機 '+list(d.pending)+' / 反映 '+list(d.applied),'面 '+list(d.faces)+' / 画像失敗 '+list(d.failed));
    }
   }
-  const next=lines.join('\n');if(itoDiagnostic.textContent!==next)itoDiagnostic.textContent=next;
+  const next=[...lines,...itoSourceReport].join('\n');if(itoDiagnostic.textContent!==next)itoDiagnostic.textContent=next;
+ }
+ let itoSourceReport=['公開データ：未確認'],itoSourceStarted=false;
+ async function inspectItoSources(){
+  const domain='itoyokado.co.jp',base='https://shuma-fujita.github.io/chappy-devkit/logo-registry/';
+  const read=async url=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
+  const results=await Promise.allSettled([
+   read('https://raw.githubusercontent.com/shuma-fujita/komorebi-world/main/komorebi3d/maps/logo-mappings.json?t='+Date.now()),
+   read(base+'index.json'),read(base+'logos/'+domain+'/metadata.json')
+  ]);
+  const [m,i,d]=results.map(r=>r.status==='fulfilled'?r.value:null);
+  const row=i?.brands?.find(x=>x.domain===domain);
+  const entry=m?.logos?.['イトーヨーカドー'];
+  const error=n=>results[n].status==='rejected'?String(results[n].reason?.message||results[n].reason):'なし';
+  itoSourceReport=[
+   '公開JSON：'+(m?(entry?.domain??'紐付けなし')+' / '+(entry?.match??[]).join(','):error(0)),
+   '個別設定：Way '+JSON.stringify(m?.stores?.['way/43942412']??null)+' / Node '+JSON.stringify(m?.stores?.['node/520147592']??null),
+   '公開index：'+(i?(row?'登録あり':'登録なし / '+Object.keys(i).join(',')):error(1)),
+   '公開metadata：'+(d?d.domain+' / '+Object.keys(d.logos??{}).join(','):error(2)),
+   '登録ID：'+(row&&d?(row.id===d.id?'一致':'不一致'):'未確認')
+  ];
  }
  let lastItoDiagnostic=0;
 

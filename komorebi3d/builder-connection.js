@@ -2,14 +2,7 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=logo-diagnostics-v1';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
-import {placeObjectPoint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@389f0a937b2ec7ec364f1e516f775f286f902516/komorebi3d/maps/object-placement.js';
-import {DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@389f0a937b2ec7ec364f1e516f775f286f902516/komorebi3d/maps/building-height.js?v=storey-height-20261206';
-import {buildMap} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@389f0a937b2ec7ec364f1e516f775f286f902516/komorebi3d/maps/map-builder.js?v=production-share-3';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@389f0a937b2ec7ec364f1e516f775f286f902516/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {refreshRemoteLogoBuilding} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@389f0a937b2ec7ec364f1e516f775f286f902516/komorebi3d/maps/remote-logo-geometry.js';
-import {subscribeLogoRegistryEntries} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@389f0a937b2ec7ec364f1e516f775f286f902516/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
-// Reuse the exact modules already used by the host map and logo controller.
-const worldPreview=Object.freeze({placeObjectPoint,DEFAULT_STOREY_HEIGHT_M,estimateBuildingHeight,validBuildingHeight,buildMap,refreshRemoteLogoBuilding,createMapCoordinates,subscribeLogoRegistryEntries});
+import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c0048de9115b24c0aaa6070f024661f2a5067362/komorebi3d/maps/editor-world-access.js';
 
 export function mountBuilderConnection(host){
  const {view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus}=host;
@@ -35,7 +28,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=osm-persistent-login-20261219';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=shared-editor-access-20261220';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;
@@ -83,6 +76,8 @@ const optional=createOptionalConnection({
    return {...state,ready:true,complete:state.ready,identity:slot,canvas:side==='A'?view.canvasA:view.canvasB};
   },
   pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
+  getBuildingOccupants:(side,feature)=>slots[side]?.view.getBuildingOccupants(feature),
+  getTenantFacades:()=>Object.values(slots).find(slot=>slot&&visible(Object.keys(slots).find(side=>slots[side]===slot)))?.view.getTenantFacades()??'off',
   // The connected module owns editing and produces generic isolated scenes.
   captureGameState:side=>{const slot=slots[side];if(!slot||!host.isMapWorld())return null;return {...host.captureGameState(),world:'play',screen:side,source:slot.source,tile:slot.tileId};},applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
   onEditing:open=>setPreviewMode(open),preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>diagnostics.record(event)

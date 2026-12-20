@@ -120,4 +120,11 @@ console.log('Play-owned startup, synchronous normal path and callback fallback P
 
 assert(product.includes('createMeshGeometry,worldPreview,isVisible'));
 assert(!product.includes('loadLogoRegistryCatalog('));
+assert.match(product,/maps\/editor-world-access\.js/);
+const occupantLine=product.match(/getBuildingOccupants:\(side,feature\)=>([^,\n]+)/)?.[1];
+assert.ok(occupantLine);
+const query=new Function('slots','side','feature','return '+occupantLine);
+const selected={osmId:42};const tenants=[{key:'node/1'}];
+assert.equal(query({A:{view:{getBuildingOccupants:f=>{assert.equal(f,selected);return tenants;}}}},'A',selected),tenants);
+assert.equal(query({},'B',selected),undefined);
 console.log('Editor receives host World operations without a second catalog initialization PASS');

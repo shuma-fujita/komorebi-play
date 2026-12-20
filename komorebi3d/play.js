@@ -256,6 +256,31 @@ function setMiniMapVisible(value){
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
 const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,tenantFacades,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,setTenantFacades(value){if(sceneProvider)return;const next=['off','logo','all'].includes(value)?value:'off';if(next===tenantFacades)return;tenantFacades=next;sync();publishGameState();},reset(){resetGameForTest();},setRenderMode(mode){if(sceneProvider)return;if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(sceneProvider)return;if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
+ // Temporary read-only Ito-Yokado investigation; no image requests or rendering changes.
+ const itoDiagnostic=document.createElement('pre');
+ itoDiagnostic.style.cssText='grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';
+ document.querySelector('.runtime-status').appendChild(itoDiagnostic);
+ const itoIds=['registry:itoyokado.co.jp:horizontal','registry:itoyokado.co.jp:symbol','Q3088746'];
+ function updateItoDiagnostic(){
+  itoDiagnostic.hidden=activeWorld!=='matsudo';
+  if(itoDiagnostic.hidden)return;
+  const short=id=>id.replace('registry:itoyokado.co.jp:','').replace('wikidata:','');
+  const list=ids=>ids?.length?ids.map(short).join(', '):'なし';
+  const lines=['【一時調査：イトーヨーカドー】'];
+  for(const side of ['A','B']){
+   if(!visible(side))continue;
+   const v=slots[side]?.view;
+   lines.push(side+' / '+(slots[side]?.source??'?'));
+   for(const key of ['way/43942412','node/520147592']){
+    const d=v?.getLogoDiagnostics(key,itoIds);
+    lines.push(key+(d?'':' / 未準備'));
+    if(d)lines.push('待機 '+list(d.pending)+' / 反映 '+list(d.applied),'面 '+list(d.faces)+' / 画像失敗 '+list(d.failed));
+   }
+  }
+  const next=lines.join('\n');if(itoDiagnostic.textContent!==next)itoDiagnostic.textContent=next;
+ }
+ let lastItoDiagnostic=0;
+
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 let solarTabs=null;
 mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>(solarTabs=mountAtmosphereTabs(doc,panel,clock,{mountSkyPreview:mountSkyGlobePreview,initialTab:3,getSolarLive:()=>{const s=visible('B')?'B':'A';return slots[s]?.view.getSolarDisplay?.()??null;},universe:{initial:universeSettings,onChange:settings=>{environment.setUniverseSettings(settings);saveUniverseSettings(settings);}}})),onChange:minutes=>environment.setMinutes(minutes)});
@@ -268,6 +293,7 @@ const item=(id,geometry,position,yaw=0)=>({id,geometry,position,yaw,opacity:1,vi
 let last=0,lastMap=0,lastPosition=0,lastSolar=0;
 function frame(t){
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
+ if(t-lastItoDiagnostic>=1000){lastItoDiagnostic=t;updateItoDiagnostic();}
  try{
  if(sceneProvider){
   if(t-lastSolar>=250){lastSolar=t;solarTabs?.updateSolar();}

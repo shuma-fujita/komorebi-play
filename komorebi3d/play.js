@@ -1,5 +1,5 @@
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/camera/FollowCameraRig.js';
@@ -7,15 +7,15 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/world-environment.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/maps/map-motion.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/world-environment.js';
+import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=facade-ratio-20261217';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-near-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js?v=facade-ratio-20261217';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=facade-ratio-20261217';
@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=floor-ready-20261220';
+import {mountBuilderConnection} from './builder-connection.js?v=ito-fix-20261220';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));

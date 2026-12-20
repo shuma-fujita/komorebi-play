@@ -2,7 +2,7 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=lazy-floor-20261220';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
-import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@527cd48c8816697312f7d85a968c4f6a218481ea/komorebi3d/maps/editor-world-access.js';
+import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@b8a781b6c23b21ca8041b6512d14933a8e2dddd1/komorebi3d/maps/editor-world-access.js';
 
 export function mountBuilderConnection(host){
  const {view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus}=host;
@@ -28,7 +28,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=floor-ready-20261220';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=ito-fix-20261220';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;

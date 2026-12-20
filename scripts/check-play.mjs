@@ -3,7 +3,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {join,dirname,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 const engine='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/';
-const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@6b6bc3ae4c45468369a8ab9a295b7f381be8f33c/';
+const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@69f3aeb4dfa14152236983cfdecbe78075eae674/';
 const loader=resolve('scripts/local-deps.mjs');
 const imports=code=>[...code.matchAll(/(?<![\w$.'"-])(?:from\s+|import\s*(?:\(\s*)?)['"]([^'"\r\n]+)['"]/g)].map(m=>m[1]);
 assert.deepEqual(imports("self.postMessage({stage:'module-import'});\nawait import('https://example.test/worker.js');\nimport {x} from './x.js';"),['https://example.test/worker.js','./x.js']);

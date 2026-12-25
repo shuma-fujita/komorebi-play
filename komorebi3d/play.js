@@ -348,7 +348,7 @@ try{
  extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
 }catch(error){console.warn('Optional connection unavailable',error);}
 function startGame(resume=null){
- if(resume){suspended=true;syncInput();restoreGameState(resume,restored);}
+ if(resume){restoreGameState(resume,restored);suspended=false;syncInput();}
  else{suspended=false;setWorld(restored.worldId,{restored});syncInput();}
  requestAnimationFrame(frame);
 }

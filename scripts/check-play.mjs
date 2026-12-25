@@ -7,6 +7,7 @@ const world='https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@de4821d779b
 const loader=resolve('scripts/local-deps.mjs');
 const imports=code=>[...code.matchAll(/(?<![\w$.'"-])(?:from\s+|import\s*(?:\(\s*)?)['"]([^'"\r\n]+)['"]/g)].map(m=>m[1]);
 assert.deepEqual(imports("self.postMessage({stage:'module-import'});\nawait import('https://example.test/worker.js');\nimport {x} from './x.js';"),['https://example.test/worker.js','./x.js']);
+const errors=[];
 for(const f of readdirSync('komorebi3d').filter(x=>x.endsWith('.js'))){
  const path=join('komorebi3d',f),code=readFileSync(path,'utf8');
  const check=spawnSync(process.execPath,['--input-type=module','--check'],{input:code,encoding:'utf8'});
@@ -14,9 +15,10 @@ for(const f of readdirSync('komorebi3d').filter(x=>x.endsWith('.js'))){
  for(const dependency of imports(code)){
   const spec=dependency.split('?')[0];
   const dest=spec.startsWith(engine)?join('.engine-ci',spec.slice(engine.length)):spec.startsWith(world)?join('.world-ci',spec.slice(world.length)):spec.startsWith('.')?resolve(dirname(path),spec):null;
-  assert(dest&&existsSync(dest),path+' missing or unpinned import '+spec);
+  if(!dest||!existsSync(dest))errors.push(path+' missing or unpinned import '+spec);
  }
 }
+assert.equal(errors.length,0,errors.join('\n'));
 const child=spawnSync(process.execPath,['--experimental-default-type=module','--experimental-loader',loader,'scripts/test-play.mjs'],{stdio:'inherit'});
 assert.equal(child.status,0);
 

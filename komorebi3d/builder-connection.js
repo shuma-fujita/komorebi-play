@@ -31,20 +31,37 @@ function applyElementChange(request){
 const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=node-success-links-20261225';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
-let connectionError='',loginResume=null,restoringLogin=false;
+let connectionError='',loginResume=null,restoringLogin=false,restoreStartedAt=0,lastRestoreAttempt=0,restoreAttempts=0,restoreFailure='';
+const RESTORE_TIMEOUT_MS=30000,RESTORE_RETRY_MS=250;
 function validLoginResume(value){
  const g=value?.game,e=value?.editor;
  return g?.world==='play'&&['matsudo','free'].includes(g.worldId)&&['A','B'].includes(g.screen)&&['A','B','compare'].includes(g.renderMode)&&['old','new'].includes(g.source)&&g.tile===(g.worldId==='free'?'-6_-4':'0_0')&&e?.mapSource===g.source&&e?.screen===g.screen&&[g.x,g.z,g.altitude,g.yaw,g.pitch,g.zoom].every(Number.isFinite)&&g.zoom>0&&['A','B'].every(side=>['old','new'].includes(g.screens?.[side]?.map)&&['A','B'].includes(g.screens?.[side]?.engine))&&g.screens[g.screen].map===g.source;
 }
 function restoreLoginFrame(){
  if(!restoringLogin||!loginResume||!optional.current)return;
- const {game:g,editor}=loginResume,slot=slots[g.screen];
- if(!slot?.view.ready||!slot.view.getMapViewState())return;
- loginResume=null;
- try{if(slot.source!==g.source||slot.tileId!==g.tile||!optional.current.restore(g.screen,editor,g.gesture))throw Error('編集対象の復元に失敗しました');
-  host.setReturnMode(g.renderMode);diagnostics.phase('oauth-restore-ok');
- }catch(error){diagnostics.phase('oauth-restore-failed',error.message);publishRuntimeStatus('label-status',error.message);host.setMode(g.renderMode);}
- finally{restoringLogin=false;host.setSuspended(false);}
+ const {game:g,editor}=loginResume,slot=slots[g.screen],now=performance.now();
+ if(!restoreStartedAt)restoreStartedAt=now;
+ if(now-restoreStartedAt>RESTORE_TIMEOUT_MS){
+  diagnostics.phase('oauth-restore-failed',restoreFailure||'地図・編集画面の復元がタイムアウトしました');
+  publishRuntimeStatus('label-status','編集画面の復元に失敗しました: '+(restoreFailure||'準備待ちがタイムアウトしました'));
+  loginResume=null;restoringLogin=false;host.setSuspended(false);host.setMode(g.renderMode);
+  return;
+ }
+ // The world must finish loading and render at least one frame before Builder
+ // can attach the correct label layer and reopen its editor.
+ if(!slot?.view.ready||!slot.view.getMapViewState()?.ready)return;
+ if(now-lastRestoreAttempt<RESTORE_RETRY_MS)return;
+ lastRestoreAttempt=now;restoreAttempts++;
+ try{
+  if(slot.source!==g.source||slot.tileId!==g.tile)throw Error('復元先の地図が一致しません');
+  if(!optional.current.restore(g.screen,editor,g.gesture))throw Error('Builderが編集対象をまだ復元できません');
+  loginResume=null;restoringLogin=false;restoreFailure='';
+  host.setReturnMode(g.renderMode);diagnostics.phase('oauth-restore-ok','attempts='+restoreAttempts);
+  host.setSuspended(false);
+ }catch(error){
+  restoreFailure=String(error?.message||error);
+  if(restoreAttempts===1||restoreAttempts%20===0)diagnostics.phase('oauth-restore-retry','attempts='+restoreAttempts+' '+restoreFailure);
+ }
 }
 function prepareStartup(){
  const params=new URLSearchParams(location.search);

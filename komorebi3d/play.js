@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=isolated-preview-20261226';
+import {mountBuilderConnection} from './builder-connection.js?v=preview-resume-20261226';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -190,7 +190,7 @@ const slots={A:null,B:null};
 const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRateMeter(createFrameRateIndicator(document.getElementById('panel-'+screen.toLowerCase())).setFps)]));
 const visible=s=>renderMode==='compare'||renderMode===s;
 // Generic game controls for an optional external scene and game-state restoration.
-let sceneProvider=null,returnMode=null,suspended=false,extension=null;
+let sceneProvider=null,returnMode=null,suspended=false,extension=null,mapDeferred=false;
 function syncInput(){if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();}
 function setMode(mode){renderMode=mode;sync();publishGameState();}
 function setSceneProvider(provider){
@@ -206,7 +206,7 @@ function restoreGameState(g,restored){
 }
 function drop(s){slots[s]?.view.dispose();slots[s]=null;frameRates[s].reset();publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：未起動');publishRuntimeStatus('hdr-status-'+s,'HDR '+s+'：未起動');}
 function sync(){
- if(sceneProvider)return;
+ if(sceneProvider||mapDeferred)return;
  view.setRenderMode(renderMode);
  for(const s of ['A','B']){
   if(!visible(s)){frameRates[s].reset();continue;}
@@ -348,7 +348,10 @@ try{
 }catch(error){console.warn('Optional connection unavailable',error);}
 function startGame(resume=null){
  globalThis.komorebiRuntimeTrace?.('game-start');
- if(resume){restoreGameState(resume,restored);suspended=false;syncInput();}
+ if(resume){
+  mapDeferred=true;restoreGameState(resume,restored);
+  try{extension?.restoreStartup();}finally{mapDeferred=false;suspended=false;syncInput();if(!sceneProvider)sync();}
+ }
  else{suspended=false;setWorld(restored.worldId,{restored});syncInput();}
  globalThis.komorebiRuntimeTrace?.('game-scheduled');
  requestAnimationFrame(frame);

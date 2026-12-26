@@ -66,7 +66,7 @@ console.log('Eight-spoke spinner, disabled while connecting, success and failure
 
 assert(!gameSource.includes('renderIsolatedScene('));
 assert(gameSource.includes("returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare')"));
-assert(gameSource.includes('function sync(){\n if(sceneProvider)return;'));
+assert(gameSource.includes('function sync(){\n if(sceneProvider||mapDeferred)return;'));
 assert(gameSource.includes('const mode=returnMode;returnMode=null;'));
 assert(product.includes('independentPreview:true'));
 assert(product.includes('host.setSceneProvider(open?true:null)'));
@@ -116,7 +116,7 @@ const normal=makePreparation('',null);assert.equal(normal.prepare(),null);assert
 const callback=makePreparation('?state=abc&code=xyz',resumeFixture);assert.deepEqual(await callback.prepare(),resumeFixture.game);assert.deepEqual(callback.counts(),{loads:1,disables:0});
 const invalid=makePreparation('?state=abc&code=xyz',null);assert.equal(await invalid.prepare(),null);assert.deepEqual(invalid.counts(),{loads:1,disables:1});
 const offline=makePreparation('?state=abc&code=xyz',resumeFixture,false);assert.equal(await offline.prepare(),null);assert.deepEqual(offline.counts(),{loads:1,disables:1});
-assert(product.includes('if(restoringLogin)loginResume=module.oauthLoginResume??null'));
+assert(product.includes('if(restoringLogin){loginResume=module.oauthLoginResume??null;await module.osmProductionOAuthReturn;'));
 console.log('Play-owned startup, synchronous normal path and callback fallback PASS');
 
 assert(product.includes('createMeshGeometry,worldPreview,independentPreview:true'));
@@ -129,3 +129,14 @@ const selected={osmId:42};const tenants=[{key:'node/1'}];
 assert.equal(query({A:{view:{getBuildingOccupants:f=>{assert.equal(f,selected);return tenants;}}}},'A',selected),tenants);
 assert.equal(query({},'B',selected),undefined);
 console.log('Editor receives host World operations without a second catalog initialization PASS');
+
+const detachedSource=product.slice(product.indexOf('function restoreLoginFrame('),product.indexOf('function prepareStartup('));
+const runDetached=new Function('optional','host','diagnostics','publishRuntimeStatus','initial','let restoringLogin=true,loginResume=initial;'+detachedSource+';return restoreLoginFrame;');
+for(const ok of [true,false]){
+ let attempts=0,mode=null,returned=null;
+ const restore=runDetached({current:{restoreDetached(side,editor){attempts++;assert.equal(side,'B');assert.equal(editor,resumeFixture.editor);return ok;}}},{setReturnMode:v=>returned=v,setMode:v=>mode=v},{phase(){}},()=>{},resumeFixture);
+ assert.equal(restore(),ok);assert.equal(attempts,1);assert.equal(ok?returned:mode,'B');assert.equal(restore(),false);
+}
+assert(gameSource.includes('mapDeferred=true;restoreGameState'));
+assert(gameSource.includes('if(!sceneProvider)sync();'));
+console.log('Detached restoration before map startup and normal fallback PASS');

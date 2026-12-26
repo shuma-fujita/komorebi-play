@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=oauth-trace-20261226';
+import {mountBuilderConnection} from './builder-connection.js?v=runtime-trace-20261226';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -314,7 +314,7 @@ const item=(id,geometry,position,yaw=0)=>({id,geometry,position,yaw,opacity:1,vi
 let last=0,lastMap=0,lastPosition=0,lastSolar=0;
 let firstFrameLogged=false;
 function frame(t){
- if(!firstFrameLogged){firstFrameLogged=true;globalThis.komorebiOAuthTrace?.('first-frame');}
+ if(!firstFrameLogged){firstFrameLogged=true;globalThis.komorebiRuntimeTrace?.('first-frame');}
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
  if(t-lastItoDiagnostic>=1000){lastItoDiagnostic=t;updateItoDiagnostic();}
  try{
@@ -350,10 +350,10 @@ try{
  extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
 }catch(error){console.warn('Optional connection unavailable',error);}
 function startGame(resume=null){
- globalThis.komorebiOAuthTrace?.('game-start');
+ globalThis.komorebiRuntimeTrace?.('game-start');
  if(resume){restoreGameState(resume,restored);suspended=false;syncInput();}
  else{suspended=false;setWorld(restored.worldId,{restored});syncInput();}
- globalThis.komorebiOAuthTrace?.('game-scheduled');
+ globalThis.komorebiRuntimeTrace?.('game-scheduled');
  requestAnimationFrame(frame);
 }
 let preparation=null;

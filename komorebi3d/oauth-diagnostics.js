@@ -7,6 +7,7 @@
  let output=null,storageFailed=false;
  const render=()=>{if(output)output.textContent=rows.map(r=>new Date(r.t).toLocaleTimeString()+' ['+r.app+'] '+r.phase+(r.status?' HTTP '+r.status:'')).join('\n')+(storageFailed?'\n診断ログの永続保存失敗':'');};
  globalThis.komorebiOAuthTrace=(phase,status=0)=>{if(!allowed.has(phase))return;const row={t:Date.now(),app,phase,status:Number.isInteger(status)&&status>=100&&status<=599?status:0};rows.push(row);rows=rows.slice(-limit);try{localStorage.setItem(key,JSON.stringify(rows));}catch(_){storageFailed=true;}render();};
+ globalThis.komorebiRuntimeTrace=globalThis.komorebiOAuthTrace;
  const log=globalThis.komorebiOAuthTrace;
  log('page-start');const params=new URLSearchParams(location.search);if(params.has('code')||params.has('error'))log('callback-present');
  window.addEventListener('error',()=>log('js-error'));

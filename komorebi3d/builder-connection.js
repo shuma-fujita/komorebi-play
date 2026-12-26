@@ -2,7 +2,7 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=lazy-floor-20261220';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
-import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@190cd72396c338cf3811f54e4e5b0557c1292588/komorebi3d/maps/editor-world-access.js';
+import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@9e6046e39dc4defa8d6d45f4901e01d7e29fec4b/komorebi3d/maps/editor-world-access.js';
 
 export function mountBuilderConnection(host){
  const {view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus}=host;

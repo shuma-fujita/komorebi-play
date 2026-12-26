@@ -2,6 +2,7 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=lazy-floor-20261220';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
+import {loadLogoRegistryCatalog} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@9e6046e39dc4defa8d6d45f4901e01d7e29fec4b/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
 import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@9e6046e39dc4defa8d6d45f4901e01d7e29fec4b/komorebi3d/maps/editor-world-access.js';
 
 export function mountBuilderConnection(host){
@@ -28,7 +29,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=preview-release-20261226';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=preview-registry-20261226';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;
@@ -79,7 +80,7 @@ function setPreviewMode(open){
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl).then(async module=>{if(restoringLogin){loginResume=module.oauthLoginResume??null;await module.osmProductionOAuthReturn;}return module;}),
  mount:module=>module.mount({
-  surface:view.surface,view,createMeshGeometry,worldPreview,independentPreview:true,onPreviewFrame:host.onSceneFrame,onPreviewError:(side,error)=>publishRuntimeStatus('renderer-status',side+' 編集描画失敗: '+error.message),isVisible:side=>host.isMapWorld()&&visible(side),
+  surface:view.surface,view,createMeshGeometry,worldPreview,independentPreview:true,loadLogoRegistryCatalog,onPreviewFrame:host.onSceneFrame,onPreviewError:(side,error)=>publishRuntimeStatus('renderer-status',side+' 編集描画失敗: '+error.message),isVisible:side=>host.isMapWorld()&&visible(side),
   getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
   getViewport(side){
    const slot=slots[side],state=slot?.view.getMapViewState();

@@ -151,3 +151,5 @@ assert.deepEqual(events,['layout:compare','minimap:false','release:A','release:B
 transition(null);transition(null);
 assert.deepEqual(events,['layout:compare','minimap:false','release:A','release:B','input','minimap:true','resume:B','input']);
 console.log('External-scene entry releases both map slots exactly once; exit restores prior mode PASS');
+
+assert(product.includes('worldPreview,independentPreview:true,loadLogoRegistryCatalog'));console.log('Shared Registry initialization capability passed to detached editor PASS');

@@ -64,19 +64,20 @@ console.log('Connection phase logging and retained failures PASS');
 assert(readFileSync('komorebi3d/dev.html','utf8').includes('@keyframes builder-spinner-spin'));
 console.log('Eight-spoke spinner, disabled while connecting, success and failure restoration PASS');
 
-assert(gameSource.includes('sceneProvider(s,canvas.clientWidth,canvas.clientHeight)'));
-assert(gameSource.includes('slots[s].view.renderIsolatedScene(scene.camera,scene)'));
-assert(gameSource.includes("returnMode=renderMode;sceneProvider=provider;setMode('compare')"));
+assert(!gameSource.includes('renderIsolatedScene('));
+assert(gameSource.includes("returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare')"));
+assert(gameSource.includes('function sync(){\n if(sceneProvider)return;'));
 assert(gameSource.includes('const mode=returnMode;returnMode=null;'));
-assert(gameSource.includes('slot?.view.clearIsolatedScene()'));
+assert(product.includes('independentPreview:true'));
+assert(product.includes('host.setSceneProvider(open?true:null)'));
 console.log('Optional editor isolated scene and game restoration wiring PASS');
 
 assert(product.includes('toggle.setVisible(!open)'));
 console.log('Hammer hidden during editor session without disconnecting PASS');
 
-assert(product.includes("preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean)"));
+assert(!product.includes('preloadLogo:id=>'));
 assert.match(product,/https:\/\/shuma-fujita\.github\.io\/komorebi-builder\/komorebi3d\/editor-plugin-host\.js\?v=[\w-]+/);
-console.log('Both comparison views preload shared World logo resources PASS');
+console.log('Builder owns preview renderer logo resources PASS');
 
 const logoReports=[];const logoDiag=createConnectionDiagnostics(s=>logoReports.push(s));
 const sampleLogo={key:'way/1',candidates:['registry:example:horizontal'],applied:[],faces:[],tenants:[{id:2,name:'店舗',level:'0'}]};
@@ -118,7 +119,7 @@ const offline=makePreparation('?state=abc&code=xyz',resumeFixture,false);assert.
 assert(product.includes('if(restoringLogin)loginResume=module.oauthLoginResume??null'));
 console.log('Play-owned startup, synchronous normal path and callback fallback PASS');
 
-assert(product.includes('createMeshGeometry,worldPreview,isVisible'));
+assert(product.includes('createMeshGeometry,worldPreview,independentPreview:true'));
 assert(!product.includes('loadLogoRegistryCatalog('));
 assert.match(product,/maps\/editor-world-access\.js/);
 const occupantLine=product.match(/getBuildingOccupants:\(side,feature\)=>([^,\n]+)/)?.[1];

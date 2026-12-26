@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=runtime-trace-20261226';
+import {mountBuilderConnection} from './builder-connection.js?v=isolated-preview-20261226';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -194,8 +194,8 @@ let sceneProvider=null,returnMode=null,suspended=false,extension=null;
 function syncInput(){if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();}
 function setMode(mode){renderMode=mode;sync();publishGameState();}
 function setSceneProvider(provider){
- if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;setMode('compare');}
- else{if(!sceneProvider)return;sceneProvider=null;const mode=returnMode;returnMode=null;for(const slot of Object.values(slots))slot?.view.clearIsolatedScene();setMode(mode);}
+ if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare');view.setMapVisible(false);for(const meter of Object.values(frameRates))meter.reset();}
+ else{if(!sceneProvider)return;sceneProvider=null;const mode=returnMode;returnMode=null;view.setMapVisible(mapVisible);setMode(mode);}
  syncInput();
 }
 function captureGameState(){const camera=cameraRig.snapshot();return {worldId:activeWorld,renderMode:returnMode??renderMode,screens:structuredClone(screenConfigs),mapVisible,x:game.x,z:game.z,altitude:flightAltitude,yaw:camera.yaw,pitch:camera.pitch,zoom:engineInputAdapter.zoomFactor};}
@@ -206,6 +206,7 @@ function restoreGameState(g,restored){
 }
 function drop(s){slots[s]?.view.dispose();slots[s]=null;frameRates[s].reset();publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：未起動');publishRuntimeStatus('hdr-status-'+s,'HDR '+s+'：未起動');}
 function sync(){
+ if(sceneProvider)return;
  view.setRenderMode(renderMode);
  for(const s of ['A','B']){
   if(!visible(s)){frameRates[s].reset();continue;}
@@ -321,11 +322,7 @@ function frame(t){
  if(sceneProvider){
   if(t-lastSolar>=250){lastSolar=t;solarTabs?.updateSolar();}
  extension?.frame();
-  for(const s of ['A','B'])if(visible(s)&&slots[s]){
-   const canvas=s==='A'?view.canvasA:view.canvasB;
-   const scene=sceneProvider(s,canvas.clientWidth,canvas.clientHeight);
-   if(scene&&slots[s].view.renderIsolatedScene(scene.camera,scene))frameRates[s].frame(t);else frameRates[s].reset();
-  }
+  // External scene owns its drawing and lifetime; no normal map view is created.
  }else{
  if(!document.hidden&&!suspended)update(dt,inputManager.poll());
  const camera={...cameraRig.getPose({x:game.x,z:game.z},0),fovDegrees:45};
@@ -337,7 +334,7 @@ function frame(t){
  }
  if(t-lastPosition>=200){lastPosition=t;publishRuntimeStatus('pos', 'X '+game.x.toFixed(1)+' / Z '+game.z.toFixed(1)+(activeWorld==='forest'?'':' / 高度 '+flightAltitude.toFixed(1)+'m'));}
  }catch(error){publishRuntimeStatus('renderer-status','描画失敗: '+error.message);console.error(error);}
- if(mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
+ if(!sceneProvider&&mapVisible&&t-lastMap>=200){lastMap=t;paintDebugMap();}
  requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();last=0;for(const meter of Object.values(frameRates))meter.reset();});
@@ -347,7 +344,7 @@ const restored=restorePlaySettings(defaults);
 
 // Optional attachment supplies startup information, never starts the game.
 try{
- extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
+ extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,onSceneFrame:(side,now)=>frameRates[side]?.frame(now),setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
 }catch(error){console.warn('Optional connection unavailable',error);}
 function startGame(resume=null){
  globalThis.komorebiRuntimeTrace?.('game-start');

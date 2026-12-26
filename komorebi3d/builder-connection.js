@@ -28,7 +28,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=oauth-trace-20261226';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=isolated-preview-20261226';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false,restoreStartedAt=0,lastRestoreAttempt=0,restoreAttempts=0,restoreFailure='';
@@ -85,12 +85,12 @@ function prepareStartup(){
 }
 function setPreviewMode(open){
   toggle.setVisible(!open);
-  host.setSceneProvider(open?(side,width,height)=>optional.current?.getScene(side,width,height):null);
+  host.setSceneProvider(open?true:null);
  }
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl).then(module=>{if(restoringLogin)loginResume=module.oauthLoginResume??null;return module;}),
  mount:module=>module.mount({
-  surface:view.surface,view,createMeshGeometry,worldPreview,isVisible:side=>host.isMapWorld()&&visible(side),
+  surface:view.surface,view,createMeshGeometry,worldPreview,independentPreview:true,onPreviewFrame:host.onSceneFrame,onPreviewError:(side,error)=>publishRuntimeStatus('renderer-status',side+' 編集描画失敗: '+error.message),isVisible:side=>host.isMapWorld()&&visible(side),
   getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
   getViewport(side){
    const slot=slots[side],state=slot?.view.getMapViewState();
@@ -103,7 +103,7 @@ const optional=createOptionalConnection({
   getTenantFacades:()=>Object.values(slots).find(slot=>slot&&visible(Object.keys(slots).find(side=>slots[side]===slot)))?.view.getTenantFacades()??'off',
   // The connected module owns editing and produces generic isolated scenes.
   captureGameState:side=>{const slot=slots[side];if(!slot||!host.isMapWorld())return null;return {...host.captureGameState(),world:'play',screen:side,source:slot.source,tile:slot.tileId};},applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
-  onEditing:open=>setPreviewMode(open),preloadLogo:id=>['A','B'].map(side=>slots[side]?.view.preloadLogo(id)??false).every(Boolean),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>diagnostics.record(event)
+  onEditing:open=>setPreviewMode(open),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>diagnostics.record(event)
  }),
  onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},
  onPhase:phase=>diagnostics.phase(phase,phase==='import-start'?pluginUrl:''),

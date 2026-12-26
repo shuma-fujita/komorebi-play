@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=preview-registry-20261226';
+import {mountBuilderConnection} from './builder-connection.js?v=retain-map-20261226';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -194,10 +194,11 @@ let sceneProvider=null,returnMode=null,suspended=false,extension=null,mapDeferre
 function syncInput(){if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();}
 function setMode(mode){renderMode=mode;sync();publishGameState();}
 function setSceneProvider(provider){
- if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare');view.setMapVisible(false);for(const side of ['A','B'])drop(side);}
+ if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare');view.setMapVisible(false);for(const side of ['A','B'])frameRates[side].reset();}
  else{if(!sceneProvider)return;sceneProvider=null;const mode=returnMode;returnMode=null;view.setMapVisible(mapVisible);setMode(mode);}
  syncInput();
 }
+function releaseMapForNavigation(){for(const side of ['A','B'])drop(side);}
 function captureGameState(){const camera=cameraRig.snapshot();return {worldId:activeWorld,renderMode:returnMode??renderMode,screens:structuredClone(screenConfigs),mapVisible,x:game.x,z:game.z,altitude:flightAltitude,yaw:camera.yaw,pitch:camera.pitch,zoom:engineInputAdapter.zoomFactor};}
 function restoreGameState(g,restored){
  setWorld(g.worldId,{restored:{...restored,renderMode:g.screen,screens:g.screens,mapVisible:g.mapVisible}});
@@ -344,7 +345,7 @@ const restored=restorePlaySettings(defaults);
 
 // Optional attachment supplies startup information, never starts the game.
 try{
- extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,onSceneFrame:(side,now)=>frameRates[side]?.frame(now),setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
+ extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld!=='forest',captureGameState,setMode,setSceneProvider,releaseMapForNavigation,onSceneFrame:(side,now)=>frameRates[side]?.frame(now),setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
 }catch(error){console.warn('Optional connection unavailable',error);}
 function startGame(resume=null){
  globalThis.komorebiRuntimeTrace?.('game-start');

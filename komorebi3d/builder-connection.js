@@ -18,7 +18,7 @@ function applySlotChange(slot,request){
  if(!state.ready)return {applied:false,reason:'地図生成完了後に反映します'};
  const next=request.resolve(state);
  if('applied' in next)return next;
- return slot.view.updateElement({source:slot.source,tileId:slot.tileId,type:request.type,id:request.id,tags:next.tags,version:next.version});
+ return slot.view.updateElement({source:slot.source,tileId:slot.tileId,type:request.type,id:request.id,tags:next.tags,version:next.version,...(next.position?{position:next.position}:{})});
 }
 function applyElementChange(request){
  let applied=false,reason='新2kmの再読み込み時に反映します',deferred=false;
@@ -29,7 +29,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=draft-session-20261227';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=node-storage-20261227';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;

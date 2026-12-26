@@ -28,7 +28,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=confirmed-source-20261226';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=oauth-trace-20261226';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false,restoreStartedAt=0,lastRestoreAttempt=0,restoreAttempts=0,restoreFailure='';
@@ -40,8 +40,9 @@ function validLoginResume(value){
 function restoreLoginFrame(){
  if(!restoringLogin||!loginResume||!optional.current)return;
  const {game:g,editor}=loginResume,slot=slots[g.screen],now=performance.now();
- if(!restoreStartedAt)restoreStartedAt=now;
+ if(!restoreStartedAt){restoreStartedAt=now;globalThis.komorebiOAuthTrace?.('restore-start');}
  if(now-restoreStartedAt>RESTORE_TIMEOUT_MS){
+  globalThis.komorebiOAuthTrace?.('restore-failed');
   diagnostics.phase('oauth-restore-failed',restoreFailure||'地図・編集画面の復元がタイムアウトしました');
   publishRuntimeStatus('label-status','編集画面の復元に失敗しました: '+(restoreFailure||'準備待ちがタイムアウトしました'));
   loginResume=null;restoringLogin=false;host.setSuspended(false);host.setMode(g.renderMode);
@@ -55,12 +56,13 @@ function restoreLoginFrame(){
  try{
   if(slot.source!==g.source||slot.tileId!==g.tile)throw Error('復元先の地図が一致しません');
   if(!optional.current.restore(g.screen,editor,g.gesture))throw Error('Builderが編集対象をまだ復元できません');
+  globalThis.komorebiOAuthTrace?.('restore-ok');
   loginResume=null;restoringLogin=false;restoreFailure='';
   host.setReturnMode(g.renderMode);diagnostics.phase('oauth-restore-ok','attempts='+restoreAttempts);
   host.setSuspended(false);
  }catch(error){
   restoreFailure=String(error?.message||error);
-  if(restoreAttempts===1||restoreAttempts%20===0)diagnostics.phase('oauth-restore-retry','attempts='+restoreAttempts+' '+restoreFailure);
+  if(restoreAttempts===1||restoreAttempts%20===0){globalThis.komorebiOAuthTrace?.('restore-retry');diagnostics.phase('oauth-restore-retry','attempts='+restoreAttempts+' '+restoreFailure);}
  }
 }
 function prepareStartup(){
@@ -68,13 +70,16 @@ function prepareStartup(){
  if(!(params.has('state')&&(params.has('code')||params.has('error'))))return null;
  // Only an authentication callback needs asynchronous startup preparation.
  restoringLogin=true;
+ globalThis.komorebiOAuthTrace?.('plugin-start');
  return (async()=>{
   try{
    if(await optional.enable()&&validLoginResume(loginResume)){
+    globalThis.komorebiOAuthTrace?.('plugin-ready');
     diagnostics.phase('oauth-restore-wait');
     return loginResume.game;
    }
   }catch(error){publishRuntimeStatus('label-status','認証復帰失敗: '+error.message);}
+  globalThis.komorebiOAuthTrace?.('plugin-failed');
   loginResume=null;restoringLogin=false;optional.disable();return null;
  })();
 }
@@ -110,7 +115,7 @@ const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{connectionError='';d
 return {
  prepareStartup,
  frame(){if(!optional.current)return;try{optional.current.frame();restoreLoginFrame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}},
- mapLoaded(slot){const requests=pending.get(slot);if(!requests)return;pending.delete(slot);for(const request of requests.values())try{applySlotChange(slot,request);}catch(error){console.warn('Deferred element update failed',error);}},
+ mapLoaded(slot){globalThis.komorebiOAuthTrace?.('map-ready');const requests=pending.get(slot);if(!requests)return;pending.delete(slot);for(const request of requests.values())try{applySlotChange(slot,request);}catch(error){console.warn('Deferred element update failed',error);}},
  dispose(){if(!optional.dispose())return false;toggle.dispose();diagnosticOutput.remove();return true;}
 };
 }

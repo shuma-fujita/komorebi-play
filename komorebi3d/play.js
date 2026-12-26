@@ -23,7 +23,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=preview-resume-20261226';
+import {mountBuilderConnection} from './builder-connection.js?v=preview-release-20261226';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -194,7 +194,7 @@ let sceneProvider=null,returnMode=null,suspended=false,extension=null,mapDeferre
 function syncInput(){if(document.hidden||sceneProvider||suspended)inputManager.pause();else inputManager.resume();}
 function setMode(mode){renderMode=mode;sync();publishGameState();}
 function setSceneProvider(provider){
- if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare');view.setMapVisible(false);for(const meter of Object.values(frameRates))meter.reset();}
+ if(provider){if(sceneProvider)return;returnMode=renderMode;sceneProvider=provider;view.setRenderMode('compare');view.setMapVisible(false);for(const side of ['A','B'])drop(side);}
  else{if(!sceneProvider)return;sceneProvider=null;const mode=returnMode;returnMode=null;view.setMapVisible(mapVisible);setMode(mode);}
  syncInput();
 }

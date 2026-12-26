@@ -140,3 +140,14 @@ for(const ok of [true,false]){
 assert(gameSource.includes('mapDeferred=true;restoreGameState'));
 assert(gameSource.includes('if(!sceneProvider)sync();'));
 console.log('Detached restoration before map startup and normal fallback PASS');
+
+ // Exercise the actual generic external-scene transition with fake views.
+const sceneStart=gameSource.indexOf('function setSceneProvider('),sceneEnd=gameSource.indexOf('function captureGameState(',sceneStart);
+const makeSceneTransition=new Function('view','drop','setMode','syncInput', 'let sceneProvider=null,renderMode="B",returnMode=null,mapVisible=true;'+gameSource.slice(sceneStart,sceneEnd)+';return setSceneProvider;');
+const events=[];
+const transition=makeSceneTransition({setRenderMode:mode=>events.push('layout:'+mode),setMapVisible:visible=>events.push('minimap:'+visible)},side=>events.push('release:'+side),mode=>events.push('resume:'+mode),()=>events.push('input'));
+transition(true);transition(true);
+assert.deepEqual(events,['layout:compare','minimap:false','release:A','release:B','input']);
+transition(null);transition(null);
+assert.deepEqual(events,['layout:compare','minimap:false','release:A','release:B','input','minimap:true','resume:B','input']);
+console.log('External-scene entry releases both map slots exactly once; exit restores prior mode PASS');

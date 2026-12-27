@@ -1,7 +1,7 @@
 import {mountSolarPanel} from './solar-panel.js?v=camera-near-v1';
 // Shared UI: sample exactly the renderer's pinned atmosphere model, without starting 3D.
 import {skyRadiance,skyDisplayRgb} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/AtmosphereModel.js';
-import {sunDirection} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@966e192464b377ebd8ec96d584a5e513eb805a97/komorebi3d/celestial.js';
+import {sunDirection} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@e0aeae07e825015f6664b2edc91d7ad0aa159101/komorebi3d/celestial.js';
 import {mountUniverseControls,UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 const NS='http://www.w3.org/2000/svg';
 export function skyColorAt(minutes,elevation,azimuth){

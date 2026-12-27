@@ -2,8 +2,8 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=editor-visibility-v1';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=lazy-floor-20261220';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
-import {loadLogoRegistryCatalog} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@966e192464b377ebd8ec96d584a5e513eb805a97/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
-import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@966e192464b377ebd8ec96d584a5e513eb805a97/komorebi3d/maps/editor-world-access.js';
+import {loadLogoRegistryCatalog} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@e0aeae07e825015f6664b2edc91d7ad0aa159101/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
+import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@e0aeae07e825015f6664b2edc91d7ad0aa159101/komorebi3d/maps/editor-world-access.js';
 
 export function mountBuilderConnection(host){
  const {view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus}=host;
@@ -29,7 +29,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=world-level-20261228';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=strict-level-20261228';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;

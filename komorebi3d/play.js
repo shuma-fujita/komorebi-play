@@ -257,52 +257,6 @@ function setMiniMapVisible(value){
 const spots={front:[0,4.5],tree:[-8.4,-5],side:[-2.9,2],cafe:[CAFE_X,CAFE_Z+10.5],west:[-49.2,5],east:[49.2,6],north:[-8,-49.2],south:[0,49.2]};
 const api={getState:()=>({worldId:activeWorld,npcCount:npcManager.agents.length,npcRenderLimit:npcManager.maxDrawn,npcRenderDistance:npcManager.maxDrawDistance,renderMode,screens:screenConfigs,mapVisible,labelDebugVisible:false,status}),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},setWorld,reset(){resetGameForTest();},setRenderMode(mode){if(sceneProvider)return;if(['A','B','compare'].includes(mode)){renderMode=mode;sync();persistSettings();publishGameState();}},setScreenConfig({screen,setting,value}){if(sceneProvider)return;if(!['A','B'].includes(screen)||!['map','engine'].includes(setting)||!(setting==='map'?['old','new']:['A','B']).includes(value))return;screenConfigs[screen]={...screenConfigs[screen],[setting]:value};sync();persistSettings();publishGameState();},setNpcCount(n){if(activeWorld==='forest'){npcManager.setPopulation(n);persistSettings();publishGameState();}},setNpcRenderLimit(n){npcManager.maxDrawn=clamp(Number(n),1,1000);persistSettings();publishGameState();},setNpcRenderDistance(n){npcManager.maxDrawDistance=clamp(Number(n),5,150);persistSettings();publishGameState();},setMapVisible:setMiniMapVisible,setLabelDebugVisible(){},teleport(name){const p=spots[name];if(activeWorld==='forest'&&p&&!sim.collisionSystem.collides(...p)){core.teleport(...p);resetHouse();}}};
 mountRuntimeStatusPanel(document.querySelector('.runtime-status'),api);
- // Temporary read-only Ito-Yokado investigation; no image requests or rendering changes.
- const itoDiagnostic=document.createElement('pre');
- itoDiagnostic.style.cssText='grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';
- document.querySelector('.runtime-status').appendChild(itoDiagnostic);
- const itoIds=['registry:itoyokado.co.jp:horizontal','registry:itoyokado.co.jp:symbol','Q3088746'];
- function updateItoDiagnostic(){
-  itoDiagnostic.hidden=activeWorld!=='matsudo';
-  if(itoDiagnostic.hidden)return;
-  if(!itoSourceStarted){itoSourceStarted=true;void inspectItoSources();}
-  const short=id=>id.replace('registry:itoyokado.co.jp:','').replace('wikidata:','');
-  const list=ids=>ids?.length?ids.map(short).join(', '):'なし';
-  const lines=['【一時調査：イトーヨーカドー】'];
-  for(const side of ['A','B']){
-   if(!visible(side))continue;
-   const v=slots[side]?.view;
-   lines.push(side+' / '+(slots[side]?.source??'?'));
-   for(const key of ['way/43942412','node/520147592']){
-    const d=v?.getLogoDiagnostics(key,itoIds);
-    lines.push(key+(d?'':' / 未準備'));
-    if(d)lines.push('待機 '+list(d.pending)+' / 反映 '+list(d.applied),'面 '+list(d.faces)+' / 画像失敗 '+list(d.failed));
-   }
-  }
-  const next=[...lines,...itoSourceReport].join('\n');if(itoDiagnostic.textContent!==next)itoDiagnostic.textContent=next;
- }
- let itoSourceReport=['公開データ：未確認'],itoSourceStarted=false;
- async function inspectItoSources(){
-  const domain='itoyokado.co.jp',base='https://shuma-fujita.github.io/chappy-devkit/logo-registry/';
-  const read=async url=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
-  const results=await Promise.allSettled([
-   read('https://raw.githubusercontent.com/shuma-fujita/komorebi-world/main/komorebi3d/maps/logo-mappings.json?t='+Date.now()),
-   read(base+'index.json'),read(base+'logos/'+domain+'/metadata.json')
-  ]);
-  const [m,i,d]=results.map(r=>r.status==='fulfilled'?r.value:null);
-  const row=i?.brands?.find(x=>x.domain===domain);
-  const entry=m?.logos?.['イトーヨーカドー'];
-  const error=n=>results[n].status==='rejected'?String(results[n].reason?.message||results[n].reason):'なし';
-  itoSourceReport=[
-   '公開JSON：'+(m?(entry?.domain??'紐付けなし')+' / '+(entry?.match??[]).join(','):error(0)),
-   '個別設定：Way '+JSON.stringify(m?.stores?.['way/43942412']??null)+' / Node '+JSON.stringify(m?.stores?.['node/520147592']??null),
-   '公開index：'+(i?(row?'登録あり':'登録なし / '+Object.keys(i).join(',')):error(1)),
-   '公開metadata：'+(d?d.domain+' / '+Object.keys(d.logos??{}).join(','):error(2)),
-   '登録ID：'+(row&&d?(row.id===d.id?'一致':'不一致'):'未確認')
-  ];
- }
- let lastItoDiagnostic=0;
-
 mountTestControlsPanel(document.querySelector('#test-ops-panel'),api);
 let solarTabs=null;
 mountEnginePanel(document,{mountAtmosphere:(doc,panel,clock)=>(solarTabs=mountAtmosphereTabs(doc,panel,clock,{mountSkyPreview:mountSkyGlobePreview,initialTab:3,getSolarLive:()=>{const s=visible('B')?'B':'A';return slots[s]?.view.getSolarDisplay?.()??null;},universe:{initial:universeSettings,onChange:settings=>{environment.setUniverseSettings(settings);saveUniverseSettings(settings);}}})),onChange:minutes=>environment.setMinutes(minutes)});
@@ -317,7 +271,6 @@ let firstFrameLogged=false;
 function frame(t){
  if(!firstFrameLogged){firstFrameLogged=true;globalThis.komorebiRuntimeTrace?.('first-frame');}
  const dt=last?Math.min(2,(t-last)/16.67):1;last=t;
- if(t-lastItoDiagnostic>=1000){lastItoDiagnostic=t;updateItoDiagnostic();}
  try{
  if(sceneProvider){
   if(t-lastSolar>=250){lastSolar=t;solarTabs?.updateSolar();}

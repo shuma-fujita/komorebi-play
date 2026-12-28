@@ -184,7 +184,36 @@ function resetGameForTest(){
  npcManager.setPopulation(1);npcManager.maxDrawn=65;npcManager.maxDrawDistance=70;
  mapVisible=false;view.setMapVisible(false);renderMode='B';screenConfigs=structuredClone(defaults.screens);sync();persistSettings();publishRuntimeStatus('collision-status','衝突判定：待機中');publishGameState();
 }
-const registryLogs=[];
+const registryLogs=[],wikiRecords=new Map();
+function refreshLogoLogs(){
+ const lines=registryLogs.map(record=>typeof record==='string'?record:record.text);
+ publishRuntimeStatus('map-debug-log',lines.slice(-12).join('\n'));
+ publishRuntimeStatus('map-debug-full-log',lines.join('\n'));
+}
+function appendLogoLog(record){
+ registryLogs.push(record);
+ // Preserve every actual Wikidata communication record for this page session.
+ if(registryLogs.length>512){
+  const index=registryLogs.findIndex(item=>typeof item==='string');
+  if(index>=0)registryLogs.splice(index,1);
+ }
+ refreshLogoLogs();
+}
+window.addEventListener('komorebi:wikidata-logo',({detail:event})=>{
+ const {id,stage,state,detail}=event||{};
+ if(!/^Q[1-9]\d*$/.test(id))return;
+ if(stage==='skip'){appendLogoLog('Wikidata スキップ: '+id+' / '+detail);return;}
+ if(stage==='wikidata'&&state==='loading'){
+  if(wikiRecords.has(id))return;
+  const record={text:'🛜 Wikidata: '+id+' / 取得中'};
+  wikiRecords.set(id,record);appendLogoLog(record);return;
+ }
+ const record=wikiRecords.get(id);if(!record)return;
+ if(stage==='commons'&&state==='success')record.text='🛜 Wikidata: '+id+' / 取得成功 / '+detail;
+ else if(stage==='error'&&state==='failed')record.text='🛜 Wikidata: '+id+' / 取得失敗 / '+detail;
+ else return;
+ refreshLogoLogs();
+});
 const slots={A:null,B:null};
 const frameRates=Object.fromEntries(['A','B'].map(screen=>[screen,createFrameRateMeter(createFrameRateIndicator(document.getElementById('panel-'+screen.toLowerCase())).setFps)]));
 const visible=s=>renderMode==='compare'||renderMode===s;
@@ -214,7 +243,7 @@ function sync(){
   const key=[activeWorld,source,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,legacyFog:false,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')){registryLogs.push(s+' '+message);if(registryLogs.length>512)registryLogs.shift();publishRuntimeStatus('map-debug-log',registryLogs.slice(-12).join('\n'));publishRuntimeStatus('map-debug-full-log',registryLogs.join('\n'));}}}});
+  const instance=createWorldView({canvas,environment,legacyFog:false,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
   instance.load({kind:activeWorld==='forest'?'forest':'map',source,tileId:activeWorld==='free'?'-6_-4':'0_0',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});

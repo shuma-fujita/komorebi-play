@@ -1,5 +1,5 @@
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@35a45c75d22bf23381f84b629656639b8f9da699/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/camera/FollowCameraRig.js';
@@ -7,15 +7,16 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@35a45c75d22bf23381f84b629656639b8f9da699/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@35a45c75d22bf23381f84b629656639b8f9da699/komorebi3d/world-environment.js';
-import {createMapCoordinateFrame,createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@35a45c75d22bf23381f84b629656639b8f9da699/komorebi3d/maps/map-coordinates.js';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@35a45c75d22bf23381f84b629656639b8f9da699/komorebi3d/maps/map-motion.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/world-environment.js';
+import {createMapCoordinateFrame,createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/maps/map-coordinates.js';
+import {createCoverageConstraint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/maps/map-coverage.js';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=facade-ratio-20261217';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-near-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js?v=all-tenants-20261228';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@35a45c75d22bf23381f84b629656639b8f9da699/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@3a3945eadacfe2ad534a2555d6799a9c2547dd9b/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=facade-ratio-20261217';
@@ -71,15 +72,16 @@ environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;
 let core=sim.core,activeWorld='forest',flightAltitude=0,wallFade=1,cafeWallFade=1,renderMode='B',mapVisible=false;
 const MVT_ORIGIN={latitude:35.78444,longitude:139.90061},MVT_PUBLICATION='9e9257e6c33373be7025744e89092dd5ebe77b21';
-const MVT_LIMIT=2200;
-let mapMotion=null;
+
+let mapMotion=null,pendingMapRestore=null;
+function mapCoverage(){return ['A','B'].filter(s=>visible(s)).map(s=>slots[s]?.view.getMapCoverage()).find(Boolean)??null;}
 function resetMapMotion(){
  if(activeWorld==='forest'){mapMotion=null;return;}
  const [gridX,gridY]=activeWorld==='free'?[-6,-4]:[0,0];
  const coordinates=activeWorld==='matsudo'?createMapCoordinateFrame(MVT_ORIGIN):createMapCoordinates({id:gridX+'_'+gridY,gridX,gridY,sizeM:2000});
- const limit=activeWorld==='matsudo'?MVT_LIMIT:1000;
  const {x,z}=core.getState();
- mapMotion=createMapMotion(coordinates,{x,z,height:flightAltitude},p=>({x:clamp(p.x,-limit,limit),z:clamp(p.z,-limit,limit),height:clamp(p.height,0,500)}));
+ const constraint=createCoverageConstraint(coordinates,p=>mapCoverage()?.(p)??false,()=>mapMotion.snapshot());
+ mapMotion=createMapMotion(coordinates,{x,z,height:flightAltitude},constraint);
 }
 const game=new Proxy({},{get:(_,key)=>core.getState()[key]});
 let screenConfigs={A:{map:'old',engine:'A'},B:{map:'new',engine:'A'}};
@@ -121,6 +123,12 @@ function update(dt,commands){
  // Undo Core's actor-relative basis so travel stays camera-relative while turning.
  const facing=core.getState().angle,co=Math.cos(facing),si=Math.sin(facing);
  if(mapMotion){
+  if(pendingMapRestore&&mapCoverage()){
+   const [gridX,gridY]=activeWorld==='free'?[-6,-4]:[0,0];
+   const coordinates=activeWorld==='matsudo'?createMapCoordinateFrame(MVT_ORIGIN):createMapCoordinates({id:gridX+'_'+gridY,gridX,gridY,sizeM:2000});
+   const p=pendingMapRestore;pendingMapRestore=null;
+   if(Number.isFinite(p.x)&&Number.isFinite(p.z)&&mapCoverage()(coordinates.osmAt(p.x,p.z))){core.teleport(p.x,p.z);resetMapMotion();}
+  }
   const speed=150/3.6/60*dt,horizontal=Math.hypot(worldX,worldZ)>.06;
   const next=mapMotion.move({east:horizontal?worldX*speed:0,south:horizontal?worldZ*speed:0,up:Math.sin(pitch)*stickY*speed});
   core.teleport(next.x,next.z);flightAltitude=next.height;
@@ -269,7 +277,7 @@ function releaseMapForNavigation(){for(const side of ['A','B'])drop(side);}
 function captureGameState(){const camera=cameraRig.snapshot();return {worldId:activeWorld,renderMode:returnMode??renderMode,screens:structuredClone(screenConfigs),mapVisible,x:game.x,z:game.z,altitude:flightAltitude,yaw:camera.yaw,pitch:camera.pitch,zoom:engineInputAdapter.zoomFactor};}
 function restoreGameState(g,restored){
  setWorld(g.worldId,{restored:{...restored,renderMode:g.screen,screens:g.screens,mapVisible:g.mapVisible}});
- const limit=activeWorld==='matsudo'?MVT_LIMIT:1000;core.teleport(clamp(g.x,-limit,limit),clamp(g.z,-limit,limit));flightAltitude=clamp(g.altitude,0,500);resetMapMotion();
+ if(activeWorld==='forest')core.teleport(g.x,g.z);else pendingMapRestore={x:g.x,z:g.z};flightAltitude=clamp(g.altitude,0,500);resetMapMotion();
  cameraRig.state.yaw=g.yaw;cameraRig.state.pitch=clamp(g.pitch,-70*Math.PI/180,80*Math.PI/180);engineInputAdapter.zoomFactor=g.zoom;cameraRig.targetY=flightAltitude+1.65;
 }
 function drop(s){slots[s]?.view.dispose();slots[s]=null;frameRates[s].reset();publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：未起動');publishRuntimeStatus('hdr-status-'+s,'HDR '+s+'：未起動');}
@@ -295,7 +303,7 @@ function setWorld(name,{restored=null}={}){
  if(sceneProvider)return false;
  if(!['forest','matsudo','free'].includes(name))return false;
  for(const s of ['A','B'])drop(s);
- activeWorld=name;freeOpeningView=null;
+ activeWorld=name;freeOpeningView=null;pendingMapRestore=null;
  if(name==='forest'){core=sim.core;core.reset();}else{
   const ground=new GroundBounds({centerX:0,centerZ:0,width:2000,depth:2000});
   core=new CharacterMotionCore2D({ground,collision:new CollisionWorld2D({obstacles:[],characterRadius:.30,maxStep:.12}),initialState:{x:-42,z:28,angle:-Math.PI/2,spin:0},tapRadians:.14,spinRadiansPerFrame:.025,moveUnitsPerFrame:.095,deadzone:.06});

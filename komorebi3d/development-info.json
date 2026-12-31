@@ -1,6 +1,6 @@
 {
   "engine": "017111601ca5a63ab19f97de1f2d9236aa9612ed",
   "forest": "自機の最高移動速度を時速80kmに変更",
-  "matsudo": "初期MVT優先描画・起動import診断の修正",
+  "matsudo": "タイル横断の自機中心地物生成・処理中断再開",
   "common": "Wikidata通信ログをQID単位で表示しスキップ理由を記録"
 }

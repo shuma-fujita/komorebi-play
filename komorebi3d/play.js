@@ -9,8 +9,7 @@ import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/ko
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/MeshRenderSnapshot.js';
 import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@62c7da6a1cc2324a3fe3378ed61f2f0b6f83e425/komorebi3d/world-view.js';
 import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@62c7da6a1cc2324a3fe3378ed61f2f0b6f83e425/komorebi3d/world-environment.js';
-import {createMapCoordinateFrame} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@62c7da6a1cc2324a3fe3378ed61f2f0b6f83e425/komorebi3d/maps/map-coordinates.js';
-import {createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@62c7da6a1cc2324a3fe3378ed61f2f0b6f83e425/komorebi3d/maps/map-coordinates.js?v=wgs84-grid-20261210';
+import {createMapCoordinateFrame,createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@62c7da6a1cc2324a3fe3378ed61f2f0b6f83e425/komorebi3d/maps/map-coordinates.js';
 import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@62c7da6a1cc2324a3fe3378ed61f2f0b6f83e425/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=facade-ratio-20261217';
 import {createActorGeometry} from './actor-geometry.js';

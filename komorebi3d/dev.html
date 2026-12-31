@@ -635,7 +635,7 @@ button.panel-add-button{color:var(--g-accent)}
 // Runs before ES modules. Compare HTTP and safe module imports only if startup stalls.
 (function(){
  const diagnostic=()=>document.getElementById('launch-diagnostic');
- const version='module-import-probe-v3-20261125';
+ const version='module-import-probe-v4-20261231';
  let lastError='',probeStarted=false,report='';
  window.__komorebiModuleStarted=false;
  const describe=error=>String(error?.name||'Error')+': '+String(error?.message||error);
@@ -673,18 +673,21 @@ button.panel-add-button{color:var(--g-accent)}
  const check=async()=>{
   if(window.__komorebiModuleStarted||probeStarted)return;
   probeStarted=true;
-  const source=document.querySelector('script[type="module"]')?.textContent||'';
+  const entry=document.querySelector('script[data-play-entry]');
+  const entryUrl=new URL(entry?.dataset.playEntry||'./play.js',location.href).href;
+  let source='',sourceError='';
+  try{const response=await withTimeout(fetch(entryUrl,{cache:'no-store',credentials:'omit'}),10000);if(!response.ok)throw Error('HTTP '+response.status);source=await response.text();}catch(error){sourceError=describe(error);}
   const entries=[];
   const regex=/^\s*import\s+\{([^}]+)\}\s+from\s+["']([^"']+)["']/gm;
   let match;
   while((match=regex.exec(source))){
    const names=match[1].split(',').map(name=>name.trim().split(/\s+as\s+/)[0]).filter(Boolean);
-   entries.push({url:new URL(match[2],location.href).href,names});
+   entries.push({url:new URL(match[2],entryUrl).href,names});
   }
-  const safePaths=['dev-panel-components.js','dev-panel-layout.js','maps/map-filename-indicator.js','maps/matsudo-camera-depth.js'];
+  const safePaths=['dev-panel-components.js','dev-panel-layout.js'];
   const safe=entries.filter(entry=>safePaths.some(path=>new URL(entry.url).pathname===new URL(path,location.href).pathname)&&new URL(entry.url).origin===location.origin);
   const local=entries.filter(entry=>new URL(entry.url).origin===location.origin);
-  const lines=[version,'ゲームモジュール未開始。読み取り専用HTTP・副作用のない4モジュールを診断。','UA: '+navigator.userAgent,'直接import '+entries.length+'件 / 同一オリジン '+local.length+'件 / 安全対象 '+safe.length+'件'];
+  const lines=[version,'ゲームモジュール未開始。読み取り専用HTTP・安全なモジュールを診断。','UA: '+navigator.userAgent,'直接import '+entries.length+'件 / 同一オリジン '+local.length+'件 / 安全対象 '+safe.length+'件'];
   const render=()=>show(lines.join('\n')+(lastError?'\nメイン側エラー：'+lastError:''),true);
   const log=line=>{lines.push(line);render();};
   const timing=label=>{
@@ -700,8 +703,8 @@ button.panel-add-button{color:var(--g-accent)}
   };
   const elapsed=start=>Math.round(performance.now()-start)+'ms';
   render();
+  if(sourceError)log('FAIL entry source '+sourceError);
   timing('起動時');
-  if(!local.length||safe.length!==4){log('対象一覧が想定と異なるため計測を中止');return;}
   const http=async(entry)=>{
    const start=performance.now(),controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),10000);
@@ -714,7 +717,8 @@ button.panel-add-button{color:var(--g-accent)}
    finally{clearTimeout(timer);}
   };
   log('--- HTTP 並列 / no-store ---');
-  await Promise.all(local.map(http));
+  const candidates=[{url:entryUrl},...entries];
+  for(let i=0;i<candidates.length;i+=4){await Promise.all(candidates.slice(i,i+4).map(http));if(window.__komorebiModuleStarted)return;}
   if(window.__komorebiModuleStarted)return;
   const runId=Date.now().toString(36);
   const moduleProbe=async(entry,mode,index)=>{
@@ -749,6 +753,7 @@ button.panel-add-button{color:var(--g-accent)}
   log('完了。importタイムアウトは計測側の制限で、処理自体は中止できません。');
  };
  const startCheck=()=>check().catch(error=>show(version+'\n診断処理エラー：'+describe(error),true));
+ window.__komorebiReportModuleError=error=>{lastError=describe(error);show('ゲームimport失敗：'+lastError,true);void startCheck();};
  const update=()=>{if(!probeStarted)show('JavaScript実行開始。ゲームモジュールを読み込み中…');};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',update,{once:true}):update();
  window.addEventListener('error',event=>{
@@ -766,4 +771,4 @@ button.panel-add-button{color:var(--g-accent)}
  });
  setTimeout(startCheck,9000);
 })();
-</script><script src="./oauth-diagnostics.js?v=runtime-trace-20261226"></script><script type="module" src="./play.js?v=wiki-log-20261228"></script></body></html>
+</script><script src="./oauth-diagnostics.js?v=runtime-trace-20261226"></script><script type="module" data-play-entry="./play.js?v=mvt-startup-20261231a">import('./play.js?v=mvt-startup-20261231a').catch(error=>window.__komorebiReportModuleError?.(error));</script></body></html>

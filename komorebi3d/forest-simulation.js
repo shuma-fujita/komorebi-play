@@ -1,7 +1,7 @@
 import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/collision/GroundBounds.js';
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/core/CharacterMotionCore2D.js';
-import {FOREST_TREE_POSITIONS} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@d4a2c29d9aee644c4a70d0d3c97c0fb56d1c463e/komorebi3d/objects/forest/layout.js';
+import {FOREST_TREE_POSITIONS} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@fdbf3bd42bae280726896e5f324c7cf50d63c7fd/komorebi3d/objects/forest/layout.js';
 import {OutdoorNpcManager} from './outdoor-npc.js';
 export const BUILDING_HEIGHT_SCALE=.90,HOUSE_UPPER_FLOOR_Y=3.35*BUILDING_HEIGHT_SCALE,CAFE_X=-25,CAFE_Z=-20;
 const cafeRect=(id,x,z,width,depth)=>({id:'cafe-'+id,type:'rect',centerX:CAFE_X+x,centerZ:CAFE_Z+z,width,depth,enabled:true});

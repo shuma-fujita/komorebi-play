@@ -64,14 +64,14 @@ export function createGameView(root){
     map.setAttribute('aria-hidden',String(!visible));
    }
   },
-  paintMap({screen='B',worldId,playerX,playerZ,agents=[],cafeX=0,cafeZ=0,features=null,mapSpan=null}){
+  paintMap({screen='B',worldId,playerX,playerZ,agents=[],cafeX=0,cafeZ=0,features=null,mapSpan=null,followPlayer=false}){
    if(screen!=='A'&&screen!=='B')return;
    const ctx=mapContexts[screen],map=screen==='A'?elements.mapA:elements.mapB;
    const mapCanvas=screen==='A'?elements.mapCanvasA:elements.mapCanvasB;
    if(!ctx)return;
    const town=worldId==='matsudo'||worldId==='free',span=town?([250,500,2000].includes(mapSpan)?mapSpan:500):100,half=span/2;
    const w=mapCanvas.width,h=mapCanvas.height;
-   const wx=x=>(x+half)*w/span,wz=z=>(z+half)*h/span;
+   const wx=x=>(x-(followPlayer?playerX:0)+half)*w/span,wz=z=>(z-(followPlayer?playerZ:0)+half)*h/span;
    const title=map.querySelector('.debug-map-title');
    const legend=map.querySelector('.debug-map-legend');
    if(title)title.textContent=town?'🗺️ 松戸 '+span+'m × '+span+'m':'🗺️ 100m × 100m / 全NPC位置';
@@ -118,7 +118,7 @@ export function mountRuntimeStatusPanel(root,api){
  // Diagnostics are created only for the live runtime panel, not the protected mock.
  const diagnostic=document.createElement('div');
  diagnostic.style.cssText='margin:8px 0;padding:8px;border:1px solid #a5bcb0;border-radius:8px;';
- const title=document.createElement('div');title.textContent='🧪 地図JSON読み込みログ';
+ const title=document.createElement('div');title.textContent='🧪 地図読み込みログ';
  title.style.cssText='font-weight:700;font-size:12px;margin-bottom:6px;';
  const copy=document.createElement('button');copy.type='button';copy.textContent='📋 全ログをコピー';
  const toggle=document.createElement('button');toggle.type='button';toggle.textContent='全ログを見る';

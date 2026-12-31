@@ -1,6 +1,6 @@
 {
   "engine": "017111601ca5a63ab19f97de1f2d9236aa9612ed",
   "forest": "自機の最高移動速度を時速80kmに変更",
-  "matsudo": "MVT優先順位再計算と地物生成を同一フレーム予算で進行",
+  "matsudo": "MVT地物を共通優先キューで自機中心に生成",
   "common": "Wikidata通信ログをQID単位で表示しスキップ理由を記録"
 }

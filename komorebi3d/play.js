@@ -165,33 +165,11 @@ function wallTarget(){if(!houseLevel)return 1;return Math.cos(cameraDirection())
 function cafeWallTarget(){if(!cafeInside)return 1;return Math.cos(cameraDirection())>0.025?0:1;}
 function wallOpacity(name){if(name==='front-wall')return wallFade;if(['cafe-front-wall','cafe-front-glass','cafe-front-trim','cafe-sign'].includes(name))return cafeWallFade;return 1;}
 
-let freeOpeningView=null;
-function applyFreeOpening(){
- if(!freeOpeningView)return;
- core.teleport(freeOpeningView.x,freeOpeningView.z);
- flightAltitude=freeOpeningView.altitude;
- resetMapMotion();
- cameraRig.state.yaw=freeOpeningView.yaw;cameraRig.state.pitch=freeOpeningView.pitch;cameraRig.targetY=flightAltitude+1.65;
-}
-function setUenoOpeningView(map){
- if(activeWorld!=='free'||freeOpeningView||suspended)return;
- const building=map.elements.find(e=>e.type==='way'&&String(e.id)==='175223851'&&e.geometry?.length);
- if(!building)return;
- const coordinates=createMapCoordinates(map.tile);
- const latitude=building.geometry.reduce((sum,p)=>sum+p.lat,0)/building.geometry.length;
- const longitude=building.geometry.reduce((sum,p)=>sum+p.lon,0)/building.geometry.length;
- const [x,z]=coordinates.xy({lat:latitude,lon:longitude});
- if(!Number.isFinite(x)||!Number.isFinite(z))return;
- const [targetX,targetZ]=coordinates.xy({lat:35.7088,lon:139.7744});
- freeOpeningView={x,z,altitude:200,yaw:Math.atan2(targetX-x,targetZ-z),pitch:-0.32};
- applyFreeOpening();
-}
 function resetGameForTest(){
  if(sceneProvider)return;
  core.reset();resetHouse();engineInputAdapter.resetZoom();flightAltitude=activeWorld==='forest'?0:20;
  if(activeWorld!=='forest'){cameraRig.state.pitch=0;cameraRig.state.yaw=Math.PI/2;cameraRig.targetY=flightAltitude+1.65;}
  resetMapMotion();
- if(activeWorld==='free')applyFreeOpening();
  npcManager.setPopulation(1);npcManager.maxDrawn=65;npcManager.maxDrawDistance=70;
  mapVisible=false;view.setMapVisible(false);renderMode='B';screenConfigs=structuredClone(defaults.screens);sync();persistSettings();publishRuntimeStatus('collision-status','衝突判定：待機中');publishGameState();
 }
@@ -290,7 +268,7 @@ function sync(){
   const key=[activeWorld,source,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onMapLoaded:map=>{if(slots[s]?.view===instance)setUenoOpeningView(map);},onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
+  const instance=createWorldView({canvas,environment,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
   // TODO(REMOVE-LEGACY-JSON): Replace the Ueno/free 2km map fallback with
@@ -303,7 +281,7 @@ function setWorld(name,{restored=null}={}){
  if(sceneProvider)return false;
  if(!['forest','matsudo','free'].includes(name))return false;
  for(const s of ['A','B'])drop(s);
- activeWorld=name;freeOpeningView=null;pendingMapRestore=null;
+ activeWorld=name;pendingMapRestore=null;
  if(name==='forest'){core=sim.core;core.reset();}else{
   const ground=new GroundBounds({centerX:0,centerZ:0,width:2000,depth:2000});
   core=new CharacterMotionCore2D({ground,collision:new CollisionWorld2D({obstacles:[],characterRadius:.30,maxStep:.12}),initialState:{x:-42,z:28,angle:-Math.PI/2,spin:0},tapRadians:.14,spinRadiansPerFrame:.025,moveUnitsPerFrame:.095,deadzone:.06});

@@ -47,7 +47,9 @@ for(let i=0;i<20;i++)diag.record({event:'down',zone:'camera'});assert.equal(logs
 assert(button.innerHTML.includes('<path'));assert(!button.innerHTML.includes('undefined'));
 console.log('Bounded connection diagnostics and hammer SVG PASS');
 
-assert(product.includes('pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)'));
+assert(product.includes('pickBuilding:(side,x,y,width,height)=>{'));
+assert(product.includes('instance?.pickBuildingAt(x,y,width,height)??null'));
+assert(product.includes("event:'tap-debug'"));
 const bridge=product.slice(product.indexOf('getViewport(side){'),product.indexOf('// The connected module owns editing'));
 assert(!bridge.includes('getMapFeatures')&&!bridge.includes('getLabels')&&!bridge.includes('slot.snapshot'));
 assert(bridge.includes('if(!state)return null')&&bridge.includes('ready:true,complete:state.ready'));

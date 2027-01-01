@@ -9,7 +9,7 @@ import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/ko
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/MeshRenderSnapshot.js';
 import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3cf2d39d32a24766fd58536bc23f29dc7b38a64/komorebi3d/world-view.js';
 import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3cf2d39d32a24766fd58536bc23f29dc7b38a64/komorebi3d/world-environment.js';
-import {createMapCoordinateFrame,createMapCoordinates} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3cf2d39d32a24766fd58536bc23f29dc7b38a64/komorebi3d/maps/map-coordinates.js';
+import {createMapCoordinateFrame} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3cf2d39d32a24766fd58536bc23f29dc7b38a64/komorebi3d/maps/map-coordinates.js';
 import {createCoverageConstraint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3cf2d39d32a24766fd58536bc23f29dc7b38a64/komorebi3d/maps/map-coverage.js';
 import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c3cf2d39d32a24766fd58536bc23f29dc7b38a64/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=facade-ratio-20261217';
@@ -71,14 +71,13 @@ const universeSettings=restoreUniverseSettings(UNIVERSE_DEFAULTS);
 environment.setUniverseSettings(universeSettings);
 const sim=createForestSimulation(),npcManager=sim.npcManager;
 let core=sim.core,activeWorld='forest',flightAltitude=0,wallFade=1,cafeWallFade=1,renderMode='B',mapVisible=false;
-const MVT_ORIGIN={latitude:35.78444,longitude:139.90061};
+const MAP_ORIGINS={matsudo:{latitude:35.78444,longitude:139.90061},free:{latitude:35.7088,longitude:139.7744}};
 
 let mapMotion=null,pendingMapRestore=null;
 function mapCoverage(){return ['A','B'].filter(s=>visible(s)).map(s=>slots[s]?.view.getMapCoverage()).find(Boolean)??null;}
 function resetMapMotion(){
  if(activeWorld==='forest'){mapMotion=null;return;}
- const [gridX,gridY]=activeWorld==='free'?[-6,-4]:[0,0];
- const coordinates=activeWorld==='matsudo'?createMapCoordinateFrame(MVT_ORIGIN):createMapCoordinates({id:gridX+'_'+gridY,gridX,gridY,sizeM:2000});
+ const coordinates=createMapCoordinateFrame(MAP_ORIGINS[activeWorld]);
  const {x,z}=core.getState();
  const constraint=createCoverageConstraint(coordinates,p=>mapCoverage()?.(p)??false,()=>mapMotion.snapshot());
  mapMotion=createMapMotion(coordinates,{x,z,height:flightAltitude},constraint);
@@ -124,8 +123,7 @@ function update(dt,commands){
  const facing=core.getState().angle,co=Math.cos(facing),si=Math.sin(facing);
  if(mapMotion){
   if(pendingMapRestore&&mapCoverage()){
-   const [gridX,gridY]=activeWorld==='free'?[-6,-4]:[0,0];
-   const coordinates=activeWorld==='matsudo'?createMapCoordinateFrame(MVT_ORIGIN):createMapCoordinates({id:gridX+'_'+gridY,gridX,gridY,sizeM:2000});
+   const coordinates=createMapCoordinateFrame(MAP_ORIGINS[activeWorld]);
    const p=pendingMapRestore;pendingMapRestore=null;
    if(Number.isFinite(p.x)&&Number.isFinite(p.z)&&mapCoverage()(coordinates.osmAt(p.x,p.z))){core.teleport(p.x,p.z);resetMapMotion();}
   }
@@ -264,17 +262,14 @@ function sync(){
  view.setRenderMode(renderMode);
  for(const s of ['A','B']){
   if(!visible(s)){frameRates[s].reset();continue;}
-  const config=screenConfigs[s],source=activeWorld==='matsudo'?'mvt':config.map;
-  const key=[activeWorld,source,config.engine].join(':');
+  const config=screenConfigs[s];
+  const key=[activeWorld,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
   const instance=createWorldView({canvas,environment,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
-  slots[s]={key,view:instance,source,tileId:activeWorld==='free'?'-6_-4':'0_0'};
-  // TODO(REMOVE-LEGACY-JSON): Replace the Ueno/free 2km map fallback with
-  // MVT coverage, then remove old/new JSON source switching and 'map' mode.
-  // Forest is a separate scene and must not be removed with JSON maps.
-  instance.load(activeWorld==='forest'?{kind:'forest',backend:config.engine}:activeWorld==='matsudo'?{backend:config.engine}:{kind:'map',source,tileId:'-6_-4',backend:config.engine}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
+  slots[s]={key,view:instance};
+  instance.load(activeWorld==='forest'?{kind:'forest',backend:config.engine}:{backend:config.engine,origin:MAP_ORIGINS[activeWorld]}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
  }
 }
 function setWorld(name,{restored=null}={}){

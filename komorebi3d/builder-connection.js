@@ -43,7 +43,7 @@ function showTapTrace(detail){
   tapLast=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
  }
  const states=['A','B'].map(side=>{const slot=slots[side],v=slot?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting');}).join(' | ');
- tapTrace.textContent='Play編集診断：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続')+'\\n'+states+'\\n'+tapLast;
+ tapTrace.textContent='Play編集診断：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続')+'\n'+states+'\n'+tapLast;
 }
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){

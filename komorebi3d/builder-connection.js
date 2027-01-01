@@ -29,7 +29,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=all-tenants-20261228';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=play-ked1-20270102';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 let connectionError='',loginResume=null,restoringLogin=false;
@@ -86,6 +86,23 @@ const optional=createOptionalConnection({
    const slot=slots[side],state=slot?.view.getMapViewState();
    if(!state)return null;
    return {...state,ready:true,complete:state.ready,identity:slot,canvas:side==='A'?view.canvasA:view.canvasB};
+  },
+  prepareEditingHit:async(side,hit,{signal}={})=>{
+   const slot=slots[side],instance=slot?.view;
+   if(!instance)throw Error('編集対象の地図がありません');
+   const viewport=instance.getMapViewState();
+   if(viewport?.source!=='mvt')return hit;
+   const owner=hit.owner??hit,feature=owner.source;
+   if(!owner.osmType||!owner.osmId)throw Error('編集対象の建物IDがありません');
+   const hydrated=await instance.loadBuildingEditingSource(owner.osmType,owner.osmId,{signal,editingTile:hit.editingTile});
+   if(signal?.aborted||slots[side]!==slot) return null;
+   if(feature&&hydrated.previewTile&&hydrated.osmSource){
+    feature.previewSource=hydrated.osmSource;
+    feature.previewTile=hydrated.previewTile;
+    feature.previewFloorTenants=hydrated.previewFloorTenants;
+   }
+   if(!instance.getElementState(owner.osmType,owner.osmId)?.osmSource)throw Error('編集原本を確認できません');
+   return hit;
   },
   pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
   getBuildingOccupants:(side,feature)=>slots[side]?.view.getBuildingOccupants(feature),

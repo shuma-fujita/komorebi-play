@@ -36,14 +36,16 @@ const tapTrace=document.createElement('div');
 tapTrace.style.cssText='position:absolute;left:10px;top:76px;z-index:1001;max-width:min(340px,calc(100% - 20px));padding:7px 9px;border-radius:7px;background:rgba(7,27,25,.84);color:#d8fff3;font:11px/1.5 system-ui;white-space:pre-wrap;pointer-events:none;overflow-wrap:anywhere';
 tapTrace.textContent='Play編集診断：トンカチを押してください';
 view.surface.appendChild(tapTrace);
-let tapLast='未操作';
+let tapLast='未操作',pickDetail='';
 function showTapTrace(detail){
  const evt=detail.event??'unknown';
  if(['down','up','building-hit','building-miss','pick-debug','viewport','ked1-fetch-start','ked1-fetch-success','ked1-fetch-error','tap-debug'].includes(evt)){
-  tapLast=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
+  const message=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
+  if(evt==='pick-debug'||evt==='tap-debug')pickDetail=message;
+  if(evt!=='viewport')tapLast=message;
  }
  const states=['A','B'].map(side=>{const slot=slots[side],v=slot?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting');}).join(' | ');
- tapTrace.textContent='Play編集診断：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続')+'\n'+states+'\n'+tapLast;
+ tapTrace.textContent='Play編集診断：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続')+'\n'+states+'\n'+tapLast+(pickDetail?'\n'+pickDetail:'');
 }
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){
@@ -117,7 +119,12 @@ const optional=createOptionalConnection({
    if(!instance.getElementState(owner.osmType,owner.osmId)?.osmSource)throw Error('編集原本を確認できません');
    return hit;
   },
-  pickBuilding:(side,x,y,width,height)=>slots[side]?.view.pickBuildingAt(x,y,width,height)??null,
+  pickBuilding:(side,x,y,width,height)=>{
+   const slot=slots[side],instance=slot?.view,state=instance?.getMapViewState();
+   const result=instance?.pickBuildingAt(x,y,width,height)??null;
+   showTapTrace({event:'tap-debug',side,x:Math.round(x),y:Math.round(y),width:Math.round(width),height:Math.round(height),source:state?.source,ready:state?.ready,features:state?.mapFeatures?.length??'unknown',camera:state?.camera?'yes':'no',hit:result?.key??'none'});
+   return result;
+  },
   getBuildingOccupants:(side,feature)=>slots[side]?.view.getBuildingOccupants(feature),
   getBuildingFacadeDecision:(side,feature)=>slots[side]?.view.getBuildingFacadeDecision(feature),
   // The connected module owns editing and produces generic isolated scenes.
@@ -129,7 +136,7 @@ const optional=createOptionalConnection({
  onError:(error,phase)=>{connectionError='Builder接続失敗 ['+phase+']: '+(error?.name||'Error')+': '+(error?.message||String(error));diagnostics.phase('error',connectionError);publishRuntimeStatus('label-status',connectionError);console.error('Builder connection',phase,error);}
 });
 publishRuntimeStatus('label-status','建物ラベル：Builder専用');
-const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{tapLast='トンカチ操作';connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
+const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{tapLast='トンカチ操作';pickDetail='';connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
 
 return {
  prepareStartup,restoreStartup:restoreLoginFrame,

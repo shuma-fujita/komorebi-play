@@ -67,6 +67,7 @@ jobs:
       - run: |
           mkdir -p _site
           cp -r komorebi3d _site/
+          cp index.html _site/index.html
           # Stage only the historical game, never its repository metadata.
           mkdir -p _site/sp2
           cp -r .sp2-comparison/komorebi3d _site/sp2/

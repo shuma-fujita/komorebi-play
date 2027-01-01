@@ -29,7 +29,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=play-ked1-20270102';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=play-tap-route-20270102';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 const tapTrace=document.createElement('div');
@@ -39,7 +39,7 @@ view.surface.appendChild(tapTrace);
 let tapLast='未操作',pickDetail='';
 function showTapTrace(detail){
  const evt=detail.event??'unknown';
- if(['down','up','building-hit','building-miss','pick-debug','viewport','ked1-fetch-start','ked1-fetch-success','ked1-fetch-error','tap-debug'].includes(evt)){
+ if(['down','up','building-hit','building-miss','pick-debug','viewport','ked1-fetch-start','ked1-fetch-success','ked1-fetch-error','tap-debug','tap-route'].includes(evt)){
   const message=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
   if(evt==='pick-debug'||evt==='tap-debug')pickDetail=message;
   if(evt!=='viewport')tapLast=message;

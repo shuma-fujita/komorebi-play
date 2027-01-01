@@ -32,6 +32,19 @@ function applyElementChange(request){
 const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=play-ked1-20270102';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
+const tapTrace=document.createElement('div');
+tapTrace.style.cssText='position:absolute;left:10px;top:76px;z-index:1001;max-width:min(340px,calc(100% - 20px));padding:7px 9px;border-radius:7px;background:rgba(7,27,25,.84);color:#d8fff3;font:11px/1.5 system-ui;white-space:pre-wrap;pointer-events:none;overflow-wrap:anywhere';
+tapTrace.textContent='Play編集診断：トンカチを押してください';
+view.surface.appendChild(tapTrace);
+let tapLast='未操作';
+function showTapTrace(detail){
+ const evt=detail.event??'unknown';
+ if(['down','up','building-hit','building-miss','pick-debug','viewport','ked1-fetch-start','ked1-fetch-success','ked1-fetch-error','tap-debug'].includes(evt)){
+  tapLast=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
+ }
+ const states=['A','B'].map(side=>{const slot=slots[side],v=slot?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting');}).join(' | ');
+ tapTrace.textContent='Play編集診断：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続')+'\\n'+states+'\\n'+tapLast;
+}
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){
  const g=value?.game,e=value?.editor;
@@ -109,19 +122,19 @@ const optional=createOptionalConnection({
   getBuildingFacadeDecision:(side,feature)=>slots[side]?.view.getBuildingFacadeDecision(feature),
   // The connected module owns editing and produces generic isolated scenes.
   captureGameState:side=>{const slot=slots[side];if(!slot||!host.isMapWorld())return null;return {...host.captureGameState(),world:'play',screen:side,source:slot.source,tile:slot.tileId};},applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
-  releaseMapForNavigation:()=>host.releaseMapForNavigation(),onEditing:open=>setPreviewMode(open),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>diagnostics.record(event)
+  releaseMapForNavigation:()=>host.releaseMapForNavigation(),onEditing:open=>setPreviewMode(open),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>{diagnostics.record(event);showTapTrace(event)}
  }),
- onState:state=>{toggle.setState(state);publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},
+ onState:state=>{toggle.setState(state);showTapTrace({event:'connection-state',enabled:state.enabled,busy:state.busy});publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},
  onPhase:phase=>diagnostics.phase(phase,phase==='import-start'?pluginUrl:''),
  onError:(error,phase)=>{connectionError='Builder接続失敗 ['+phase+']: '+(error?.name||'Error')+': '+(error?.message||String(error));diagnostics.phase('error',connectionError);publishRuntimeStatus('label-status',connectionError);console.error('Builder connection',phase,error);}
 });
 publishRuntimeStatus('label-status','建物ラベル：Builder専用');
-const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
+const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{tapLast='トンカチ操作';connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
 
 return {
  prepareStartup,restoreStartup:restoreLoginFrame,
  frame(){if(!optional.current)return;try{optional.current.frame();}catch(error){publishRuntimeStatus('label-status','Builder表示失敗: '+error.message);}},
  mapLoaded(slot){globalThis.komorebiOAuthTrace?.('map-ready');const requests=pending.get(slot);if(!requests)return;pending.delete(slot);for(const request of requests.values())try{applySlotChange(slot,request);}catch(error){console.warn('Deferred element update failed',error);}},
- dispose(){if(!optional.dispose())return false;toggle.dispose();diagnosticOutput.remove();return true;}
+ dispose(){if(!optional.dispose())return false;toggle.dispose();diagnosticOutput.remove();tapTrace.remove();return true;}
 };
 }

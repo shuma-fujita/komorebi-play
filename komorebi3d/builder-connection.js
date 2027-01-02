@@ -36,16 +36,17 @@ const tapTrace=document.createElement('div');
 tapTrace.style.cssText='position:absolute;left:10px;top:76px;z-index:1001;max-width:min(340px,calc(100% - 20px));padding:7px 9px;border-radius:7px;background:rgba(7,27,25,.84);color:#d8fff3;font:11px/1.5 system-ui;white-space:pre-wrap;pointer-events:none;overflow-wrap:anywhere';
 tapTrace.textContent='Play編集診断：トンカチを押してください';
 view.surface.appendChild(tapTrace);
-let tapLast='未操作',pickDetail='';
+let tapLast='未操作',pickDetail='',routeDetail='',sourceDetail='';
 function showTapTrace(detail){
  const evt=detail.event??'unknown';
- if(['down','up','building-hit','building-miss','pick-debug','viewport','ked1-fetch-start','ked1-fetch-success','ked1-fetch-error','tap-debug','tap-route'].includes(evt)){
-  const message=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
-  if(evt==='pick-debug'||evt==='tap-debug')pickDetail=message;
-  if(evt!=='viewport')tapLast=message;
- }
- const states=['A','B'].map(side=>{const slot=slots[side],v=slot?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting');}).join(' | ');
- tapTrace.textContent='Play編集診断：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続')+'\n'+states+'\n'+tapLast+(pickDetail?'\n'+pickDetail:'');
+ const message=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
+ if(evt==='down'){routeDetail='';pickDetail='';sourceDetail='';}
+ if(evt==='tap-route')routeDetail=message;
+ if(evt==='pick-debug'||evt==='tap-debug')pickDetail+=(pickDetail?'\n':'')+message;
+ if(evt.startsWith('ked1-')||evt==='editing-source-error')sourceDetail=message;
+ if(['down','up','building-hit','building-miss'].includes(evt))tapLast=message;
+ const states=['A','B'].map(side=>{const v=slots[side]?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting')+'/visible='+visible(side);}).join(' | ');
+ tapTrace.textContent=['Play編集診断 R4：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続'),states,'mapWorld='+host.isMapWorld(),tapLast,routeDetail||'route: 未受信',pickDetail||'pick: 未受信',sourceDetail].filter(Boolean).join('\n');
 }
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){
@@ -136,7 +137,7 @@ const optional=createOptionalConnection({
  onError:(error,phase)=>{connectionError='Builder接続失敗 ['+phase+']: '+(error?.name||'Error')+': '+(error?.message||String(error));diagnostics.phase('error',connectionError);publishRuntimeStatus('label-status',connectionError);console.error('Builder connection',phase,error);}
 });
 publishRuntimeStatus('label-status','建物ラベル：Builder専用');
-const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{tapLast='トンカチ操作';pickDetail='';connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
+const toggle=mountBuilderToggle(view.surface,{onToggle:()=>{tapLast='トンカチ操作';pickDetail='';routeDetail='';sourceDetail='';connectionError='';diagnostics.startAttempt();diagnostics.phase('hammer-tap',optional.state.enabled?'OFF':'ON');void optional.toggle();}});
 
 return {
  prepareStartup,restoreStartup:restoreLoginFrame,

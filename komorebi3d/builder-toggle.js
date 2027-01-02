@@ -6,7 +6,7 @@ const spinner='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32
 export function mountBuilderToggle(surface,{onToggle}){
  const button=surface.ownerDocument.createElement('button');
  button.type='button';button.id='builder-toggle';button.setAttribute('aria-label','Builder編集機能');
- button.style.cssText='position:absolute;top:0;left:0;z-index:5;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;box-sizing:border-box;padding:0;margin:0;border:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:manipulation';
+ button.style.cssText='position:absolute;top:18px;left:0;z-index:5;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;box-sizing:border-box;padding:0;margin:0;border:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:manipulation';
  let showingBusy=null,hidden=false,busy=false;
  const syncInteraction=()=>{button.style.display=hidden?'none':'grid';button.disabled=hidden||busy;};
  const setVisible=value=>{hidden=!value;syncInteraction();};

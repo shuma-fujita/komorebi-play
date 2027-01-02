@@ -1,3 +1,4 @@
+import {mountGameLog} from './game-log.js?v=1';
 import {mountStationSearch} from './station-search.js?v=stations-20270102';
 import {mountSearchUI} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/search-ui.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
@@ -30,6 +31,22 @@ import {mountBuilderConnection} from './builder-connection.js?v=search-minimal-2
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const stationInput=mountSearchUI($('play-surface'));
+const gameLog=mountGameLog($('play-surface'));
+let warpLog=null,warpSequence=0;
+function finishWarpLog(){if(warpLog){clearTimeout(warpLog.timer);warpLog=null;}}
+function mapLog(side,message){
+ if(/失敗|エラー/.test(message))gameLog.write(side+' '+message,'error');
+ if(!warpLog||!warpLog.pending.has(side))return;
+ if(/MVT初期地図描画/.test(message)){
+  gameLog.write(side+' '+message);warpLog.pending.delete(side);
+  if(!warpLog.pending.size){gameLog.write('ワープ先の初回描画完了');finishWarpLog();}
+ }else if(/MVT取得失敗|MVT生成失敗/.test(message)){
+  gameLog.write('ワープ中の地図処理失敗: '+side,'error');
+ }else if(/MVT表示|MVT配信/.test(message)&&!warpLog.reported.has(side)){
+  warpLog.reported.add(side);gameLog.write(side+' '+message);
+ }
+}
+
 const view=createGameView(document.querySelector('.landscape-game'));
 const engineInputAdapter=new InvisibleTouchAdapter(view.movePad,view.cameraPad),inputManager=new InputManager(engineInputAdapter);
 let cameraSensitivity=.0055;
@@ -269,7 +286,7 @@ function sync(){
   const key=[activeWorld,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
+  const instance=createWorldView({canvas,environment,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);mapLog(s,message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance};
   instance.load(activeWorld==='forest'?{kind:'forest',backend:config.engine}:{backend:config.engine,origin:MAP_ORIGINS[activeWorld]}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});
@@ -366,11 +383,28 @@ function startGame(resume=null){
  requestAnimationFrame(frame);
 }
 mountStationSearch(stationInput,station=>{
- if(sceneProvider||suspended)return;
- if(activeWorld==='forest')setWorld('matsudo');
- const [x,z]=createMapCoordinateFrame(MAP_ORIGINS[activeWorld]).xy(station);
- for(const slot of Object.values(slots))slot?.view.resetMapForWarp(x,z);
- core.teleport(x,z);pendingMapRestore=null;releaseEngineInput();resetMapMotion();
+ finishWarpLog();
+ const id=++warpSequence;
+ gameLog.write('ワープ要求 #'+id+' '+station.name+' ('+station.lat+', '+station.lon+')');
+ if(sceneProvider||suspended){gameLog.write('ワープ不可: '+(sceneProvider?'外部シーン表示中':'ゲーム停止中'),'error');return;}
+ try{
+  if(activeWorld==='forest')setWorld('matsudo');
+  const [x,z]=createMapCoordinateFrame(MAP_ORIGINS[activeWorld]).xy(station);
+  const pending=new Set(['A','B'].filter(side=>visible(side)&&slots[side]));
+  warpLog={id,pending,reported:new Set(),timer:setTimeout(()=>{
+   if(warpLog?.id===id)gameLog.write('ワープ #'+id+' 初回描画未完了 (15秒): '+[...warpLog.pending].join(', '),'warn');
+  },15000)};
+  for(const [side,slot] of Object.entries(slots))if(slot){
+   gameLog.write(side+' 地図リセット開始');
+   slot.view.resetMapForWarp(x,z);
+   gameLog.write(side+' 地図リセット呼出完了');
+  }
+  core.teleport(x,z);pendingMapRestore=null;releaseEngineInput();resetMapMotion();
+  const actual=core.getState();
+  gameLog.write('座標変更: 目標 '+x.toFixed(1)+', '+z.toFixed(1)+' / 実際 '+actual.x.toFixed(1)+', '+actual.z.toFixed(1));
+  if(Math.hypot(actual.x-x,actual.z-z)>1)gameLog.write('ワープ座標が目標と不一致','error');
+  if(!pending.size){gameLog.write('描画対象の画面がありません','warn');finishWarpLog();}
+ }catch(error){finishWarpLog();gameLog.write('ワープ失敗: '+(error.stack||error),'error');}
 });
 let preparation=null;
 try{preparation=extension?.prepareStartup()??null;}catch(error){console.warn('Optional startup preparation failed',error);}

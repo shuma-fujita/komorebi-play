@@ -1,3 +1,4 @@
+import {mountStationSearch} from './station-search.js?v=stations-20270102';
 import {mountSearchUI} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@6a24a912a721a46c6e5475a4078bb1d9eb0391e6/komorebi3d/search-ui.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
 import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@6a24a912a721a46c6e5475a4078bb1d9eb0391e6/komorebi3d/frame-rate-indicator.js';
@@ -28,7 +29,7 @@ import {restorePlaySettings,savePlaySettings} from './play-settings.js';
 import {mountBuilderConnection} from './builder-connection.js?v=search-minimal-20270102';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
-mountSearchUI($('play-surface'));
+const stationInput=mountSearchUI($('play-surface'));
 const view=createGameView(document.querySelector('.landscape-game'));
 const engineInputAdapter=new InvisibleTouchAdapter(view.movePad,view.cameraPad),inputManager=new InputManager(engineInputAdapter);
 let cameraSensitivity=.0055;
@@ -364,6 +365,12 @@ function startGame(resume=null){
  globalThis.komorebiRuntimeTrace?.('game-scheduled');
  requestAnimationFrame(frame);
 }
+mountStationSearch(stationInput,station=>{
+ if(sceneProvider||suspended)return;
+ if(activeWorld==='forest')setWorld('matsudo');
+ const [x,z]=createMapCoordinateFrame(MAP_ORIGINS[activeWorld]).xy(station);
+ core.teleport(x,z);pendingMapRestore=null;releaseEngineInput();resetMapMotion();
+});
 let preparation=null;
 try{preparation=extension?.prepareStartup()??null;}catch(error){console.warn('Optional startup preparation failed',error);}
 if(preparation){

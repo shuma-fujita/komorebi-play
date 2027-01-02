@@ -545,6 +545,10 @@ button.panel-add-button{color:var(--g-accent)}
 <div class="test-section-title">☀️ 影</div>
 <div class="buttons" role="group" aria-label="影"><button type="button" id="shadow-on" class="selected" aria-pressed="true">影 ON</button><button type="button" id="shadow-off" aria-pressed="false">影 OFF</button></div>
 <div class="test-separator"></div>
+<div class="test-section-title">🏙️ 地図描画範囲</div>
+<div class="debug-controls"><label for="map-radius">描画範囲 <output id="map-radius-value" for="map-radius">900m</output></label>
+<div class="slider-row"><button class="slider-step" type="button" id="map-radius-minus" aria-label="描画範囲を10m短くする">−</button><input id="map-radius" type="range" min="10" max="1000" step="10" value="900" aria-label="地図描画範囲"><button class="slider-step" type="button" id="map-radius-plus" aria-label="描画範囲を10m長くする">＋</button></div></div>
+<div class="test-separator"></div>
 <div class="test-section-title npc-anchor">🐹 NPC負荷・表示テスト</div>
 <div class="buttons"><button type="button" id="npc-stress-toggle" aria-pressed="false">🐹 ハムスター ×1000</button><button type="button" id="map-toggle" aria-pressed="false">🗺️ マップ表示</button></div>
 <div class="debug-controls">
@@ -775,4 +779,4 @@ button.panel-add-button{color:var(--g-accent)}
  });
  setTimeout(startCheck,9000);
 })();
-</script><script src="./oauth-diagnostics.js?v=runtime-trace-20261226"></script><script type="module" data-play-entry="./play.js?v=20270102-shadow-v1">import('./play.js?v=20270102-shadow-v1').catch(error=>window.__komorebiReportModuleError?.(error));</script></body></html>
+</script><script src="./oauth-diagnostics.js?v=runtime-trace-20261226"></script><script type="module" data-play-entry="./play.js?v=20270102-radius-v1">import('./play.js?v=20270102-radius-v1').catch(error=>window.__komorebiReportModuleError?.(error));</script></body></html>

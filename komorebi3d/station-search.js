@@ -17,8 +17,34 @@ export function mountStationSearch(input,onSelect,onLog=()=>{}){
    for(const type of ['touchstart','touchend','touchcancel','pointerdown','pointerup','pointercancel','click']){
     button.addEventListener(type,e=>log('検索候補 '+station.name+' '+type+' ('+(e.pointerType||'')+')'),{capture:true,passive:true});
    }
-   button.addEventListener('pointerdown',e=>e.preventDefault());
-   button.addEventListener('click',e=>{e.preventDefault();log('駅選択確定: '+station.name);onSelect(station);input.value=station.name;list.hidden=true;host.style.zIndex='';log('検索候補を閉じる: 選択');input.blur();});
+   let gesture=null,selected=false;
+   function select(source){
+    if(selected||list.hidden||!list.contains(button))return;
+    selected=true;
+    log('駅選択確定: '+station.name+' / '+source);
+    onSelect(station);input.value=station.name;list.hidden=true;host.style.zIndex='';log('検索候補を閉じる: 選択');input.blur();
+   }
+   button.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+    e.preventDefault();
+   });
+   button.addEventListener('pointermove',e=>{
+    if(gesture?.id===e.pointerId&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>10)gesture.moved=true;
+   });
+   button.addEventListener('pointercancel',()=>{gesture=null;log('駅選択キャンセル: '+station.name);});
+   button.addEventListener('pointerup',e=>{
+    if(gesture?.id!==e.pointerId)return;
+    const g=gesture;gesture=null;
+    if(g.moved||Math.hypot(e.clientX-g.x,e.clientY-g.y)>10||!button.contains(doc.elementFromPoint(e.clientX,e.clientY))){
+     log('駅選択キャンセル: 移動または範囲外 '+station.name);return;
+    }
+    e.preventDefault();select('pointerup');
+   });
+   button.addEventListener('click',e=>{
+    e.preventDefault();
+    if(e.detail===0)select('keyboard click');
+   });
    list.append(button);
   }
   list.hidden=!list.childElementCount;

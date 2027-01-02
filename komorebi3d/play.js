@@ -1,5 +1,5 @@
 import {mountGameLog} from './game-log.js?v=1';
-import {mountStationSearch} from './station-search.js?v=stations-20270102';
+import {mountStationSearch} from './station-search.js?v=suggest-priority-20270102';
 import {mountSearchUI} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/search-ui.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
 import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/frame-rate-indicator.js';

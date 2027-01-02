@@ -14,13 +14,14 @@ export function mountStationSearch(input,onSelect){
    button.type='button';button.textContent=station.name;
    button.style.cssText='display:block;width:100%;padding:10px;text-align:left;color:inherit;background:transparent;border:0;font:inherit';
    button.addEventListener('pointerdown',e=>e.preventDefault());
-   button.addEventListener('click',e=>{e.preventDefault();onSelect(station);input.value=station.name;list.hidden=true;input.blur();});
+   button.addEventListener('click',e=>{e.preventDefault();onSelect(station);input.value=station.name;list.hidden=true;host.style.zIndex='';input.blur();});
    list.append(button);
   }
   list.hidden=!list.childElementCount;
+  host.style.zIndex=list.hidden?'':'31';
  }
  input.addEventListener('input',render);
  input.addEventListener('focus',render);
- input.addEventListener('blur',()=>{list.hidden=true;});
+ input.addEventListener('blur',()=>{list.hidden=true;host.style.zIndex='';});
  fetch(new URL('./stations.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('stations '+r.status);return r.json();}).then(data=>{stations=data;if(doc.activeElement===input)render();}).catch(error=>console.warn('Station search unavailable',error));
 }

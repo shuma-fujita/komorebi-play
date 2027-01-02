@@ -1,4 +1,4 @@
-import {mountGameLog} from './game-log.js?v=1';
+import {mountGameLog} from './game-log.js?v=20270102-log-v3';
 import {mountStationSearch} from './station-search.js?v=tap-log-20270102';
 import {mountSearchUI} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/search-ui.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
@@ -31,7 +31,7 @@ import {mountBuilderConnection} from './builder-connection.js?v=search-minimal-2
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const stationInput=mountSearchUI($('play-surface'));
-const gameLog=mountGameLog($('play-surface'));
+const gameLog=mountGameLog($('play-surface'), '20270102-log-v3');
 let warpLog=null,warpSequence=0;
 function finishWarpLog(){if(warpLog){clearTimeout(warpLog.timer);warpLog=null;}}
 function mapLog(side,message){

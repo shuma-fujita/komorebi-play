@@ -1,5 +1,5 @@
 // Bounded, session-only game log. No per-frame logging.
-export function mountGameLog(host){
+export function mountGameLog(host,build){
  const doc=host.ownerDocument, rows=[];
  const root=doc.createElement('div');
  root.className='komo-game-log';
@@ -16,6 +16,7 @@ export function mountGameLog(host){
  .komo-game-log pre div[data-level=error]{color:#ffb0ad;border-color:#ff9d94}
  </style><button type="button" data-open>ログ</button><section hidden aria-label="ログ"><header><strong>ログ</strong><button type="button" data-copy>コピー</button><button type="button" data-clear>クリア</button><button type="button" data-close aria-label="閉じる">×</button></header><pre></pre></section>`;
  host.append(root);
+ root.querySelector('header strong').textContent='ログ / '+build;
  const panel=root.querySelector('section'),open=root.querySelector('[data-open]'),body=root.querySelector('pre');
  function show(value){panel.hidden=!value;open.hidden=value;}
  function write(message,level='info'){
@@ -28,7 +29,8 @@ export function mountGameLog(host){
  }
  open.onclick=()=>show(true);root.querySelector('[data-close]').onclick=()=>show(false);
  root.querySelector('[data-clear]').onclick=()=>{rows.length=0;body.replaceChildren();};
- root.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(rows.map(r=>r.textContent).join('\n'));}catch(e){write('コピー失敗: '+e.message,'error');}};
+ root.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(['Build: '+build,...rows.map(r=>r.textContent)].join('\n'));}catch(e){write('コピー失敗: '+e.message,'error');}};
  for(const type of ['pointerdown','pointerup','click','touchstart','touchmove','touchend','wheel'])root.addEventListener(type,e=>e.stopPropagation());
+ write('Build: '+build);
  return {write};
 }

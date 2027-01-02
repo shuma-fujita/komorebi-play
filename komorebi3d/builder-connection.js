@@ -29,7 +29,7 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=edit-trace-r6-20270102';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=ked1-names-20270102';
 const diagnostics=createConnectionDiagnostics(()=>{});
 const editorVisible=side=>Boolean(visible(side)&&slots[side]?.view.getMapViewState()?.source);
 let connectionError='',loginResume=null,restoringLogin=false;

@@ -2,8 +2,8 @@ import {createOptionalConnection} from './optional-connection.js?v=connection-lo
 import {mountBuilderToggle} from './builder-toggle.js?v=search-align-20270102';
 import {createConnectionDiagnostics} from './connection-diagnostics.js?v=lazy-floor-20261220';
 // All Builder-specific integration belongs here; the game exposes only generic controls.
-import {loadLogoRegistryCatalog} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c262d736b0935aed8cd3242a1f86a1ea59422d0c/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
-import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@c262d736b0935aed8cd3242a1f86a1ea59422d0c/komorebi3d/maps/editor-world-access.js';
+import {loadLogoRegistryCatalog} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@ca2e78243d3b7e1e59a25869752fb1dcb866e749/komorebi3d/maps/logo-registry-source.js?v=emission-settings-20261208';
+import {worldPreview} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@ca2e78243d3b7e1e59a25869752fb1dcb866e749/komorebi3d/maps/editor-world-access.js';
 
 export function mountBuilderConnection(host){
  const {view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus}=host;

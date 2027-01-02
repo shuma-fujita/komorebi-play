@@ -24,7 +24,7 @@ import {mountSkyGlobePreview,prepareFusionFrame} from './atmosphere-preview.js?v
 import {UNIVERSE_DEFAULTS} from './universe-panel.js?v=moon-default-v2';
 import {restoreUniverseSettings,saveUniverseSettings} from './universe-settings.js';
 import {restorePlaySettings,savePlaySettings} from './play-settings.js';
-import {mountBuilderConnection} from './builder-connection.js?v=play-diag-r4';
+import {mountBuilderConnection} from './builder-connection.js?v=play-diag-r5';
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const view=createGameView(document.querySelector('.landscape-game'));
@@ -350,7 +350,7 @@ const restored=restorePlaySettings(defaults);
 
 // Optional attachment supplies startup information, never starts the game.
 try{
- extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,isMapWorld:()=>activeWorld==='free',captureGameState,setMode,setSceneProvider,releaseMapForNavigation,onSceneFrame:(side,now)=>frameRates[side]?.frame(now),setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
+ extension=mountBuilderConnection({view,slots,visible,createMeshGeometry,engineInputAdapter,publishRuntimeStatus,captureGameState,setMode,setSceneProvider,releaseMapForNavigation,onSceneFrame:(side,now)=>frameRates[side]?.frame(now),setReturnMode:mode=>{returnMode=mode;},setSuspended:value=>{suspended=value;syncInput();}});
 }catch(error){console.warn('Optional connection unavailable',error);}
 function startGame(resume=null){
  globalThis.komorebiRuntimeTrace?.('game-start');

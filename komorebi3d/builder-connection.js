@@ -36,6 +36,7 @@ const tapTrace=document.createElement('div');
 tapTrace.style.cssText='position:absolute;left:10px;top:76px;z-index:1001;max-width:min(340px,calc(100% - 20px));padding:7px 9px;border-radius:7px;background:rgba(7,27,25,.84);color:#d8fff3;font:11px/1.5 system-ui;white-space:pre-wrap;pointer-events:none;overflow-wrap:anywhere';
 tapTrace.textContent='Play編集診断：トンカチを押してください';
 view.surface.appendChild(tapTrace);
+const editorVisible=side=>Boolean(visible(side)&&slots[side]?.view.getMapViewState()?.source);
 let tapLast='未操作',pickDetail='',routeDetail='',sourceDetail='';
 function showTapTrace(detail){
  const evt=detail.event??'unknown';
@@ -46,7 +47,7 @@ function showTapTrace(detail){
  if(evt.startsWith('ked1-')||evt==='editing-source-error')sourceDetail=message;
  if(['down','up','building-hit','building-miss'].includes(evt))tapLast=message;
  const states=['A','B'].map(side=>{const v=slots[side]?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting')+'/visible='+visible(side);}).join(' | ');
- tapTrace.textContent=['Play編集診断 R4：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続'),states,'mapWorld='+host.isMapWorld(),tapLast,routeDetail||'route: 未受信',pickDetail||'pick: 未受信',sourceDetail].filter(Boolean).join('\n');
+ tapTrace.textContent=['Play編集診断 R5：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続'),states,tapLast,routeDetail||'route: 未受信',pickDetail||'pick: 未受信',sourceDetail].filter(Boolean).join('\n');
 }
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){
@@ -96,7 +97,7 @@ function setPreviewMode(open){
 const optional=createOptionalConnection({
  load:()=>import(pluginUrl).then(async module=>{if(restoringLogin){loginResume=module.oauthLoginResume??null;await module.osmProductionOAuthReturn;}return module;}),
  mount:module=>module.mount({
-  surface:view.surface,view,createMeshGeometry,worldPreview,independentPreview:true,loadLogoRegistryCatalog,onPreviewFrame:host.onSceneFrame,onPreviewError:(side,error)=>publishRuntimeStatus('renderer-status',side+' 編集描画失敗: '+error.message),isVisible:side=>host.isMapWorld()&&visible(side),
+  surface:view.surface,view,createMeshGeometry,worldPreview,independentPreview:true,loadLogoRegistryCatalog,onPreviewFrame:host.onSceneFrame,onPreviewError:(side,error)=>publishRuntimeStatus('renderer-status',side+' 編集描画失敗: '+error.message),isVisible:editorVisible,
   getCameraPointerCount:()=>engineInputAdapter.cameraPointers.size,
   getViewport(side){
    const slot=slots[side],state=slot?.view.getMapViewState();
@@ -129,7 +130,7 @@ const optional=createOptionalConnection({
   getBuildingOccupants:(side,feature)=>slots[side]?.view.getBuildingOccupants(feature),
   getBuildingFacadeDecision:(side,feature)=>slots[side]?.view.getBuildingFacadeDecision(feature),
   // The connected module owns editing and produces generic isolated scenes.
-  captureGameState:side=>{const slot=slots[side];if(!slot||!host.isMapWorld())return null;return {...host.captureGameState(),world:'play',screen:side,source:slot.source,tile:slot.tileId};},applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
+  captureGameState:side=>{const slot=slots[side];if(!slot||!slot.view.getMapViewState()?.source)return null;return {...host.captureGameState(),world:'play',screen:side,source:slot.source,tile:slot.tileId};},applyElementChange,getElementState:(side,type,id)=>slots[side]?.view.getElementState(type,id),
   releaseMapForNavigation:()=>host.releaseMapForNavigation(),onEditing:open=>setPreviewMode(open),getLogoDiagnostics:(side,key,ids)=>slots[side]?.view.getLogoDiagnostics(key,ids),getLogoResourceDiagnostics:ids=>Object.fromEntries(['A','B'].map(side=>[side,slots[side]?.view.getLogoDiagnostics('',ids)?.failed??null])),onDiagnostic:event=>{diagnostics.record(event);showTapTrace(event)}
  }),
  onState:state=>{toggle.setState(state);showTapTrace({event:'connection-state',enabled:state.enabled,busy:state.busy});publishRuntimeStatus('label-status',connectionError|| (state.busy?'Builder接続中…':state.enabled?'Builder接続済み':'Builder未接続'));},

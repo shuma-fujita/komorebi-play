@@ -157,3 +157,18 @@ assert(product.includes('releaseMapForNavigation:()=>host.releaseMapForNavigatio
 console.log('External scene retains maps; navigation explicitly releases both map slots PASS');
 
 assert(product.includes('worldPreview,independentPreview:true,loadLogoRegistryCatalog'));console.log('Shared Registry initialization capability passed to detached editor PASS');
+
+// Editor eligibility follows the visible map, not the selected world name.
+const eligibility=product.match(/const editorVisible=side=>([^;]+);/)[1];
+const eligible=new Function('visible','slots','side','return '+eligibility);
+for(const source of ['mvt','new','old']){
+ const slots={B:{view:{getMapViewState:()=>({source,ready:true})}}};
+ assert.equal(eligible(side=>side==='B',slots,'B'),true);
+ assert.equal(eligible(()=>false,slots,'B'),false);
+ assert.equal(eligible(()=>true,slots,'A'),false);
+}
+assert.equal(eligible(()=>true,{B:{view:{getMapViewState:()=>null}}},'B'),false);
+assert(product.includes('isVisible:editorVisible'));
+assert(!product.includes('host.isMapWorld'));
+assert(!gameSource.includes('isMapWorld:'));
+console.log('World-independent editor eligibility PASS');

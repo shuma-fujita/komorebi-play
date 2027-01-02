@@ -49,7 +49,9 @@ console.log('Bounded connection diagnostics and hammer SVG PASS');
 
 assert(product.includes('pickBuilding:(side,x,y,width,height)=>{'));
 assert(product.includes('instance?.pickBuildingAt(x,y,width,height)??null'));
-assert(product.includes("event:'tap-debug'"));
+// Temporary on-screen diagnostics were intentionally retired; picking remains covered above.
+assert(!product.includes("event:'tap-debug'"));
+assert(!product.includes('tapTrace')&&!product.includes('diagnosticOutput'));
 const bridge=product.slice(product.indexOf('getViewport(side){'),product.indexOf('// The connected module owns editing'));
 assert(!bridge.includes('getMapFeatures')&&!bridge.includes('getLabels')&&!bridge.includes('slot.snapshot'));
 assert(bridge.includes('if(!state)return null')&&bridge.includes('ready:true,complete:state.ready'));

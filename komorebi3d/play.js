@@ -1,8 +1,8 @@
-import {mountGameLog} from './game-log.js?v=20270102-log-v4';
-import {mountStationSearch} from './station-search.js?v=20270102-log-v4';
-import {mountSearchUI} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/search-ui.js';
+import {mountGameLog} from './game-log.js?v=20270102-shadow-v1';
+import {mountStationSearch} from './station-search.js?v=20270102-shadow-v1';
+import {mountSearchUI} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/search-ui.js';
 import {createFrameRateMeter} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/FrameRateMeter.js';
-import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/frame-rate-indicator.js';
+import {createFrameRateIndicator} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/frame-rate-indicator.js';
 
 import {InputManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/controller/input/InputManager.js';
 import {FollowCameraRig} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/camera/FollowCameraRig.js';
@@ -10,16 +10,16 @@ import {GroundBounds} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-en
 import {CollisionWorld2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/collision/CollisionWorld2D.js';
 import {CharacterMotionCore2D} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/world/core/CharacterMotionCore2D.js';
 import {createMeshGeometry} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-engine@017111601ca5a63ab19f97de1f2d9236aa9612ed/engine/graphics/renderer/MeshRenderSnapshot.js';
-import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/world-view.js';
-import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/world-environment.js';
-import {createMapCoordinateFrame} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/maps/map-coordinates.js';
-import {createCoverageConstraint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/maps/map-coverage.js';
-import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/maps/map-motion.js';
+import {createWorldView} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/world-view.js';
+import {createWorldEnvironment} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/world-environment.js';
+import {createMapCoordinateFrame} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/maps/map-coordinates.js';
+import {createCoverageConstraint} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/maps/map-coverage.js';
+import {createMapMotion} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/maps/map-motion.js';
 import {createForestSimulation,CAFE_X,CAFE_Z,HOUSE_UPPER_FLOOR_Y} from './forest-simulation.js?v=facade-ratio-20261217';
 import {createActorGeometry} from './actor-geometry.js';
 import {InvisibleTouchAdapter,mountGameScrollGuard} from './play-touch.js?v=camera-near-v1';
 import {createGameView,mountRuntimeStatusPanel,mountTestControlsPanel} from './dev-panel-components.js?v=all-tenants-20261228';
-import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@83727afe089bb0862f6b553401ff05be376c78b9/komorebi3d/local-storage-panel.js';
+import {mountLocalStorageManager} from 'https://cdn.jsdelivr.net/gh/shuma-fujita/komorebi-world@a1c21bff9336d3450d1a135927d2dc7fa5dd2f57/komorebi3d/local-storage-panel.js';
 import {mountDefaultPanelLayoutEditor} from './dev-panel-layout.js';
 import {mountEnginePanel} from './engine-panel.js';
 import {mountAtmosphereTabs} from './atmosphere-panel.js?v=facade-ratio-20261217';
@@ -31,7 +31,7 @@ import {mountBuilderConnection} from './builder-connection.js?v=search-minimal-2
 window.__komorebiModuleStarted=true;
 const $=id=>document.getElementById(id);
 const stationInput=mountSearchUI($('play-surface'));
-const gameLog=mountGameLog($('play-surface'), '20270102-log-v4');
+const gameLog=mountGameLog($('play-surface'), '20270102-shadow-v1');
 let warpLog=null,warpSequence=0;
 function finishWarpLog(){if(warpLog){clearTimeout(warpLog.timer);warpLog=null;}}
 function mapLog(side,message){
@@ -222,6 +222,17 @@ window.addEventListener('komorebi:wikidata-logo',({detail:event})=>{
  refreshLogoLogs();
 });
 const slots={A:null,B:null};
+let shadowsEnabled=true;
+function setShadowsEnabled(enabled){
+ shadowsEnabled=enabled;
+ for(const slot of Object.values(slots))slot?.view.setShadowsEnabled(enabled);
+ for(const [id,active] of [['shadow-on',enabled],['shadow-off',!enabled]]){
+  const button=$(id);button?.classList.toggle('selected',active);button?.setAttribute('aria-pressed',String(active));
+ }
+ gameLog.write('影: '+(enabled?'ON':'OFF'));
+}
+$('shadow-on')?.addEventListener('click',()=>setShadowsEnabled(true));
+$('shadow-off')?.addEventListener('click',()=>setShadowsEnabled(false));
 const mvtTraceEnabled=new URLSearchParams(location.search).get('mvtTrace')==='1';
 const mvtTrace=[],mvtPrevious=new WeakMap(),mvtLastEvent=new WeakMap();
 let lastMvtTrace=0;
@@ -286,7 +297,7 @@ function sync(){
   const key=[activeWorld,config.engine].join(':');
   if(slots[s]?.key===key)continue;
   drop(s);const canvas=view.replaceCanvas(s);
-  const instance=createWorldView({canvas,environment,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);mapLog(s,message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
+  const instance=createWorldView({canvas,environment,shadowsEnabled,legacyFog:false,mvtDiagnostics:mvtTraceEnabled,onStatus:message=>{if(slots[s]?.view===instance){publishRuntimeStatus('map-source-status',s+' '+message);mapLog(s,message);if(message.startsWith('Registry ')||message.startsWith('Wikidata スキップ:'))appendLogoLog(s+' '+message);}}});
   publishRuntimeStatus('physical-status-'+s,'画面 '+s+'：軽量RGB照明');publishRuntimeStatus('hdr-status-'+s,hdrObserver?'HDR '+s+'：準備中':'HDR '+s+'：無効');
   slots[s]={key,view:instance};
   instance.load(activeWorld==='forest'?{kind:'forest',backend:config.engine}:{backend:config.engine,origin:MAP_ORIGINS[activeWorld]}).then(()=>{if(slots[s]?.view===instance){extension?.mapLoaded(slots[s]);publishRuntimeStatus('renderer-status',s+' 描画準備完了');}}).catch(error=>{if(slots[s]?.view===instance){publishRuntimeStatus('renderer-status',s+' 読み込み失敗: '+error.message);drop(s);}});

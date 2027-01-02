@@ -1,3 +1,15 @@
+export function resolveStations(data){
+ const stations=new Map();
+ for(const [route,entries] of Object.entries(data)){
+  if(route==='common')continue;
+  for(const entry of entries){
+   const station=entry.ref?{name:entry.ref,...data.common[entry.ref]}:entry;
+   if(!station.name||!Number.isFinite(station.lat)||!Number.isFinite(station.lon))throw Error('Invalid station: '+JSON.stringify(entry));
+   stations.set(station.name,station);
+  }
+ }
+ return [...stations.values()];
+}
 export function mountStationSearch(input,onSelect,onLog=()=>{}){
  if(!input)return;
  const doc=input.ownerDocument,host=input.parentElement;
@@ -54,5 +66,5 @@ export function mountStationSearch(input,onSelect,onLog=()=>{}){
  input.addEventListener('input',render);
  input.addEventListener('focus',()=>{log('検索欄 focus');render();});
  input.addEventListener('blur',()=>{log('検索欄 blur: 候補を閉じる');list.hidden=true;host.style.zIndex='';});
- fetch(new URL('./stations.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('stations '+r.status);return r.json();}).then(data=>{stations=data;if(doc.activeElement===input)render();}).catch(error=>console.warn('Station search unavailable',error));
+ fetch(new URL('./stations.json?v=20270102-routes-v1',import.meta.url)).then(r=>{if(!r.ok)throw Error('stations '+r.status);return r.json();}).then(data=>{stations=resolveStations(data);if(doc.activeElement===input)render();}).catch(error=>console.warn('Station search unavailable',error));
 }

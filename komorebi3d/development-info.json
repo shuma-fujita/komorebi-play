@@ -2,5 +2,5 @@
   "engine": "86ed7f7b426707e0e1cc41eaa9196664bfbfbc2c",
   "forest": "自機の最高移動速度を時速80kmに変更",
   "matsudo": "自機中心の円形範囲でMVT取得・生成・破棄・描画を制御",
-  "common": "Wikidata通信ログをQID単位で表示しスキップ理由を記録"
+  "common": "ゲーム画面上部に検索入力欄を追加（UIのみ）"
 }

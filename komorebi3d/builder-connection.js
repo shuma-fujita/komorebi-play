@@ -29,25 +29,22 @@ function applyElementChange(request){
  }
  return deferred?{applied:false,reason:'地図生成完了後に反映します'}:{applied,reason};
 }
-const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=unified-edit-20270102';
+const pluginUrl='https://shuma-fujita.github.io/komorebi-builder/komorebi3d/editor-plugin-host.js?v=edit-trace-r6-20270102';
 const diagnosticOutput=document.createElement('pre');diagnosticOutput.id='builder-diagnostic';diagnosticOutput.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace';diagnosticOutput.textContent='Builder未接続';document.querySelector('.runtime-status').appendChild(diagnosticOutput);
 const diagnostics=createConnectionDiagnostics(message=>publishRuntimeStatus('builder-diagnostic',message));
 const tapTrace=document.createElement('div');
 tapTrace.style.cssText='position:absolute;left:10px;top:76px;z-index:1001;max-width:min(340px,calc(100% - 20px));padding:7px 9px;border-radius:7px;background:rgba(7,27,25,.84);color:#d8fff3;font:11px/1.5 system-ui;white-space:pre-wrap;pointer-events:none;overflow-wrap:anywhere';
-tapTrace.textContent='Play編集診断：トンカチを押してください';
+tapTrace.textContent='Play 編集診断 R6 | トンカチを押してください';
 view.surface.appendChild(tapTrace);
 const editorVisible=side=>Boolean(visible(side)&&slots[side]?.view.getMapViewState()?.source);
 let tapLast='未操作',pickDetail='',routeDetail='',sourceDetail='';
+const editTrace=[];
 function showTapTrace(detail){
  const evt=detail.event??'unknown';
- const message=evt+' '+Object.entries(detail).filter(([key])=>key!=='event').map(([key,value])=>key+'='+String(value)).join(' ');
- if(evt==='down'){routeDetail='';pickDetail='';sourceDetail='';}
- if(evt==='tap-route')routeDetail=message;
- if(evt==='pick-debug'||evt==='tap-debug')pickDetail+=(pickDetail?'\n':'')+message;
- if(evt.startsWith('ked1-')||evt==='editing-source-error')sourceDetail=message;
- if(['down','up','building-hit','building-miss'].includes(evt))tapLast=message;
- const states=['A','B'].map(side=>{const v=slots[side]?.view.getMapViewState();return side+': '+(v?.source??'未準備')+'/'+(v?.ready?'ready':'waiting')+'/visible='+visible(side);}).join(' | ');
- tapTrace.textContent=['Play編集診断 R5：'+(optional.state.enabled?'接続済み':optional.state.busy?'接続中':'未接続'),states,tapLast,routeDetail||'route: 未受信',pickDetail||'pick: 未受信',sourceDetail].filter(Boolean).join('\n');
+ if(!/^(edit-|editing-source-error|ked1-fetch-|down$|up$|building-hit$|building-miss$|pick-debug$)/.test(evt))return;
+ if(evt==='down')editTrace.length=0;
+ editTrace.push(evt+' '+Object.entries(detail).filter(([k])=>k!=='event').map(([k,v])=>k+'='+String(v)).join(' '));
+ tapTrace.textContent='Play 編集診断 R6\n'+editTrace.slice(-12).join('\n');
 }
 let connectionError='',loginResume=null,restoringLogin=false;
 function validLoginResume(value){
